@@ -565,6 +565,8 @@ const NOGASTO=['Ahorro'];
 const esAh=g=>NOGASTO.includes(g.c);
 function gmG(k){return gm(k).filter(g=>!esAh(g))}
 function gmA(k){return gm(k).filter(esAh)}
+/* lo que quedo sin gastar ni apartar en un mes */
+function sobranteMes(k){return (+DB.ingresos[k]||0)-sum(gmG(k))-sum(gmA(k))}
 function subList(c){return (DB.cats[c]&&DB.cats[c].length)?DB.cats[c].slice():[c]}
 function ensureCat(c,sb){if(!DB.cats[c])DB.cats[c]=[];asignaColor(c);if(sb&&sb!==c&&!DB.cats[c].includes(sb))DB.cats[c].push(sb)}
 /* importe de un movimiento: el ahorro no es gasto, va en azul y sin signo menos */
@@ -716,7 +718,8 @@ function readout(sp,i){
   if(i==null&&opt.acum){let j=n-1;while(j>0&&!series.every(s=>s.vals[j]!=null))j--;i=j}
   let lab,vals;
   if(i!=null){lab=(opt.tipPre||'')+labels[i];vals=series.map(s=>s.vals[i])}
-  else{lab=opt.lab0||'Total';vals=series.map(s=>s.vals.reduce((a,b)=>a+(b||0),0))}
+  else{lab=opt.lab0||'Total';vals=series.map(s=>{if(s.acum){const v=s.vals.filter(x=>x!=null);return v.length?v[v.length-1]:null}
+    return s.vals.reduce((a,b)=>a+(b||0),0)})}
   const f=opt.cent?eur:eur0;
   let h=`<b class="rdl">${esc(lab)}</b>`;
   series.forEach((s,si)=>{const v=vals[si];
@@ -1026,6 +1029,7 @@ function balanceCard(){
   if(BALSEL==null||(BALSEL!=='total'&&!years.includes(BALSEL)))BALSEL=years[0];
   const sel=BALSEL==='total'?ms:ms.filter(x=>x.startsWith(BALSEL));
   const tot=sel.reduce((t,x)=>t+sum(gmG(x)),0),aho=sel.reduce((t,x)=>t+sum(gmA(x)),0),ing=sel.reduce((t,x)=>t+(+DB.ingresos[x]||0),0);
+  const sobG=ms.reduce((t,x)=>t+sobranteMes(x),0);
   const pg=ing>0?Math.min(100,tot/ing*100):0,pa=ing>0?Math.min(100-pg,aho/ing*100):0,pr=Math.max(0,100-pg-pa);
   return `<div class="card c4" id="balc">
      <div class="ttl">Balance</div>
@@ -1035,6 +1039,8 @@ function balanceCard(){
      <div class="row"><div class="rn"><b>Ingresos</b></div><div class="ra c-ing">${eur0(ing)}</div></div>
      <div class="row"><div class="rn"><b>Gastos</b><span>media ${eur0(tot/Math.max(1,sel.length))} al mes</span></div><div class="ra c-gas">${eur0(tot)}</div></div>
      <div class="row"><div class="rn"><b>Ahorrado</b></div><div class="ra c-aho">${eur0(aho)}</div></div>
+     <div class="row"><div class="rn"><b>${BALSEL==='total'?'Sobrante general':'Sobrante anual'}</b><span>${BALSEL==='total'?'desde '+mlab(ms[0]).toLowerCase():'sin gastar ni apartar en '+BALSEL}</span></div><div class="ra ${ing-tot-aho>=0?'c-sob':'c-gas'}">${minus(ing-tot-aho)}</div></div>
+     ${BALSEL!=='total'?`<div class="row"><div class="rn"><b>Sobrante general</b><span>desde ${mlab(ms[0]).toLowerCase()}</span></div><div class="ra ${sobG>=0?'c-sob':'c-gas'}">${minus(sobG)}</div></div>`:''}
      ${ing>0?`<div class="lab" style="margin:16px 0 8px">De cada 100 € que ingresas</div>
        <div class="rep"><i style="width:${pg.toFixed(1)}%;background:var(--gasf)"></i><i style="width:${pa.toFixed(1)}%;background:var(--aho)"></i><i style="width:${pr.toFixed(1)}%;background:var(--s3)"></i></div>
        <div class="lgd"><span class="lgi"><i class="dot" style="background:var(--gasf)"></i>Gastas ${pg.toFixed(0)}</span>
@@ -1124,6 +1130,9 @@ function vComparar(){
   const top=elegidas.map(c=>({name:c,col:ccolor(c),vals:M[c]}));
   const ing=ms.map(k=>+DB.ingresos[k]||0);
   const sobr=ms.map((k,i)=>ing[i]-tots[i]-ahos[i]);
+  /* sobrante general: se acumula desde el primer mes apuntado, aunque se mire solo un año */
+  const sobAc={};let acS=0;todos.forEach(k=>{acS+=sobranteMes(k);sobAc[k]=+acS.toFixed(2)});
+  const cumSob=ms.map(k=>sobAc[k]);
   const totAho=ahos.reduce((a,b)=>a+b,0), totSob=sobr.reduce((a,b)=>a+b,0), totIng=ing.reduce((a,b)=>a+b,0);
   let acA=0; const cumAho=ahos.map(v=>acA+=v);
   let acT=0; const cumTot=ms.map((k,i)=>acT+=(ahos[i]+sobr[i]));
@@ -1156,8 +1165,8 @@ function vComparar(){
 
    <div class="card">
      <div class="ttl">Ahorro y sobrante por mes</div>
-     <div class="mini" style="margin-bottom:10px">Ninguno cuenta como gasto. <b class="c-aho">Ahorro</b> es lo que apartas a propósito; <b class="c-sob">sobrante</b>, lo que quedó sin gastar ni apartar.</div>
-     ${lineChart([{col:'#00c2ff',vals:ahos,name:'Ahorro'},{col:'#f9a826',vals:sobr,name:'Sobrante'}],lab,{aria:'Ahorro y sobrante por mes'})}
+     <div class="mini" style="margin-bottom:10px">Ninguno cuenta como gasto. <b class="c-aho">Ahorro</b> es lo que apartas a propósito; <b class="c-sob">sobrante</b>, lo que quedó sin gastar ni apartar. La línea discontinua es el <b style="color:#ffd36b">sobrante general</b>: todos los meses sumados, uno tras otro.</div>
+     ${lineChart([{col:'#00c2ff',vals:ahos,name:'Ahorro'},{col:'#f9a826',vals:sobr,name:'Sobrante'},{col:'#ffd36b',vals:cumSob,name:'Sobrante general',dash:true,acum:true}],lab,{unEje:true,aria:'Ahorro, sobrante por mes y sobrante general acumulado'})}
      ${stats([['Apartado',eur0(totAho),'c-aho'],['Sobrante',minus(totSob),totSob>=0?'c-sob':'c-gas'],['No gastado',minus(totAho+totSob),'c-ing']])}
      <div class="mini" style="margin-top:8px">Lo no gastado es el ${totIng>0?((totAho+totSob)/totIng*100).toFixed(0):'0'} % de tus ingresos en ${ms.length} ${ms.length===1?'mes':'meses'}.</div>
    </div>

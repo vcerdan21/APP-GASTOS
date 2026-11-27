@@ -485,13 +485,18 @@ function load(){
   try{const r=localStorage.getItem(KEY); if(r){DB=JSON.parse(r); migrar(); return;}}catch(e){}
   const s=DATA||{gastos:[],ingresos:{},cats:{}};
   DB={v:1,gastos:(s.gastos||[]).map((g,i)=>({id:'s'+i,...g})),ingresos:{...(s.ingresos||{})},cats:{...(s.cats||{})},icons:{...(s.icons||{})}};
+  /* dispositivo vacio (primera vez o «Volver a traer del repositorio»): no hay nada que migrar
+     y su configuracion no debe pisar la del repositorio, asi que cuenta como la mas antigua */
+  const vacio=!DB.gastos.length&&!Object.keys(DB.cats).length;
+  if(vacio)DB.mig=MIG;
   migrar();
-  save();
+  if(vacio){DB.cfgU=0;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+  else save();
 }
 function save(){DB.cfgU=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('No se pudo guardar')}syncSoon()}
 
 /* ---- migraciones de estructura (se aplican una sola vez) ---- */
-const MIG=5;
+const MIG=6;
 function migrar(){
   DB.icons=DB.icons||{}; DB.limites=DB.limites||{}; DB.cats=DB.cats||{}; DB.borrados=DB.borrados||{};
   DB.colores=DB.colores||{}; DB.metas=DB.metas||{};
@@ -502,6 +507,7 @@ function migrar(){
     if(v<3)mig3();
     if(v<4)mig4();
     if(v<5)mig5();
+    if(v<6)mig6();
     DB.mig=MIG;
   }
   /* toda categoria tiene su color guardado */
@@ -532,6 +538,15 @@ function mig5(){
   Object.keys(DB.cats).forEach((c,i)=>{if(!DB.colores[c])DB.colores[c]=PAL[i%PAL.length]});
   /* categorias ya borradas que siguen en gastos antiguos: el mismo color de siempre */
   DB.gastos.forEach(g=>{if(g.c&&!DB.colores[g.c])DB.colores[g.c]=colorHash(g.c)});
+}
+
+/* 6) recupera las subcategorias que se perdieron al sincronizar con un dispositivo vacio:
+   toda subcategoria usada en algun gasto vuelve a la lista de su categoria */
+function mig6(){
+  DB.gastos.forEach(g=>{
+    if(!g||!g.c||!DB.cats[g.c]||!g.s||g.s===g.c)return;
+    if(!DB.cats[g.c].includes(g.s))DB.cats[g.c].push(g.s);
+  });
 }
 
 /* ============ utils ============ */

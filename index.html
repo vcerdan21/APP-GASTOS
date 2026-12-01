@@ -444,6 +444,57 @@ nav .fab:active{transform:scale(.93)}
 }
 @media (min-width:960px) and (pointer:coarse){.kp{display:grid;flex:0 0 250px}.amth{display:none}}
 .navk{display:none}
+/* ---------- ajustes ---------- */
+.aj{min-width:0}
+.sec{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--tx3);
+  text-transform:uppercase;letter-spacing:.06em;padding:4px 4px 8px}
+.seca{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--tx2);font-size:13px;font-weight:650;
+  text-transform:none;letter-spacing:0;cursor:pointer;padding:4px 2px}
+.seca svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+.ajhero{background:linear-gradient(155deg,rgba(0,224,143,.10),transparent 55%),var(--s1)}
+.ajtop{display:flex;align-items:center;gap:12px}
+.ajlogo{width:42px;height:42px;flex:0 0 42px;border-radius:12px}
+.ajtop .rn span{font-size:12.5px}
+.ajst{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--s2);border-radius:99px;
+  padding:6px 11px;font-size:12px;font-weight:650;color:var(--tx2);cursor:pointer;white-space:nowrap}
+.ajst i{width:7px;height:7px;border-radius:50%;background:var(--tx3)}
+.ajst.ok i{background:var(--ing);box-shadow:0 0 0 3px rgba(79,230,173,.18)}
+.ajst.err{color:var(--gas)}.ajst.err i{background:var(--gasf)}
+.ajnum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.ajnum div{background:var(--s2);border-radius:13px;padding:10px 12px}
+.ajnum b{display:block;font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+.ajnum span{font-size:11.5px;color:var(--tx3);font-weight:600}
+.grp{padding:4px 0}
+.ajr{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:11px 14px;cursor:pointer;text-align:left;position:relative}
+.ajr+.ajr::before{content:'';position:absolute;top:0;left:60px;right:0;border-top:1px solid var(--line)}
+.ajr:active{background:var(--s2)}
+@media (hover:hover){.ajr:hover{background:rgba(255,255,255,.025)}}
+.aji{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.aji svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ajt{flex:1;min-width:0}
+.ajt b{display:block;font-size:14.5px;font-weight:600;color:var(--tx)}
+.ajt span{display:block;font-size:12px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ajt em{font-style:normal}
+.ajv{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;color:var(--tx)}
+.ajv small{display:block;font-size:11px;color:var(--tx3);font-weight:600}
+.ajc{width:16px;height:16px;flex:0 0 16px;stroke:var(--tx3);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ajr.dg .ajt b{color:var(--gas)}
+.ctg{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.ct{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;cursor:pointer;
+  background:color-mix(in srgb,var(--cc) 9%,var(--s2));border:1px solid color-mix(in srgb,var(--cc) 22%,transparent);
+  border-radius:14px;padding:11px 12px;color:var(--tx);position:relative;overflow:hidden}
+.ct::after{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--cc)}
+.ct:active{transform:scale(.97)}
+.cti{font-size:20px;line-height:1;margin-bottom:6px}
+.ct b{font-size:13.5px;font-weight:650;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct span:last-child{font-size:11.5px;color:var(--tx3);font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eurin{position:relative;flex:0 0 112px}
+.eurin input{text-align:right;padding:9px 26px 9px 10px;font-size:14.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.eurin i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--tx3);font-size:13px;pointer-events:none}
+.sheet .card .eurin input{background:var(--s3)}
+.eurin input::-webkit-inner-spin-button,.eurin input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.eurin input{-moz-appearance:textfield}
 </style>
 </head>
 <body>
@@ -1614,66 +1665,148 @@ function lotePrev(){
   anim();
 }
 
+/* ============ ajustes ============
+   Arriba un resumen; debajo, grupos de filas que abren su panel (ingresos, límites, metas, sincronización).
+   Las categorías se ven como fichas de color para localizarlas de un vistazo. */
+const AJI={
+  ing:'<svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9.1 2.3 9.1 6.8 0 2-1.9 3.2-4.6 3.2-2.3 0-4-.8-4.9-2.3"/></svg>',
+  lim:'<svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-5"/></svg>',
+  meta:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>',
+  fijo:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15"/><path d="M4 20v-5h5"/></svg>',
+  sync:'<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18Z"/></svg>',
+  exp:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>',
+  csv:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 10h16M4 15h16M10 4v16"/></svg>',
+  imp:'<svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>',
+  rst:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/></svg>',
+  mas:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'
+};
+/* fila de un grupo: icono de color, titulo, detalle y valor a la derecha */
+function ajFila(o){
+  return `<button type="button" class="ajr${o.dg?' dg':''}"${o.id?` id="${o.id}"`:''}${o.data?' '+o.data:''}>
+    <span class="aji" style="--ac:${o.col}">${o.ic}</span>
+    <span class="ajt"><b>${o.t}</b>${o.s?`<span>${o.s}</span>`:''}</span>
+    ${o.v!=null?`<span class="ajv">${o.v}</span>`:''}${o.sin?'':'<svg class="ajc" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'}</button>`;
+}
 function vAjustes(){
-  const ms=months();
-  return hd('Ajustes','Ingresos, categorías y copias')+`<div class="stag cols">
-   <div class="card">
-     <div class="ttl">Ingresos por mes</div>
-     ${ms.map(k=>`<div class="row"><div class="ico" style="background:rgba(0,224,143,.14)">💰</div>
-       <div class="rn"><b>${mlab(k)}</b><span>Nómina + otros</span></div>
-       <input style="width:110px;text-align:right;padding:9px 11px;font-size:14px" type="number" step="1" value="${+DB.ingresos[k]||0}" data-ing="${k}"></div>`).join('')}
-     <button class="btn gh" id="add-mes" style="margin-top:14px">＋ Añadir mes nuevo</button>
-   </div>
-   <div class="card">
-     <div class="ttl">Categorías</div>
-     ${Object.entries(DB.cats).map(([c,subs])=>`<div class="row tap" data-editcat="${esc(c)}"><div class="ico" style="background:${ccolor(c)}22">${cicon(c)}</div>
-       <div class="rn"><b>${esc(c)}</b><span>${subs.length?subs.map(esc).join(' · '):'sin subcategorías'}</span></div>
-       <div class="ra" style="color:var(--tx3);font-size:18px">›</div></div>`).join('')}
-     <button class="btn gh" id="add-cat" style="margin-top:14px">＋ Nueva categoría</button>
-   </div>
-   <div class="card">
-     <div class="ttl">Límites mensuales</div>
-     <div class="mini" style="margin-bottom:12px">Tope de gasto al mes por categoría. Déjalo en 0 para no ponerle límite.</div>
-     ${Object.keys(DB.cats).filter(c=>!NOGASTO.includes(c)).map(c=>`<div class="row">
-       <div class="ico" style="background:${ccolor(c)}22">${cicon(c)}</div>
-       <div class="rn"><b>${esc(c)}</b><span>${+DB.limites[c]>0?'Tope '+eur0(DB.limites[c])+' al mes':'Sin límite'}</span></div>
-       <input style="width:100px;text-align:right;padding:9px 11px;font-size:14px" type="number" step="5" min="0" inputmode="decimal" value="${+DB.limites[c]||0}" data-lim="${esc(c)}"></div>`).join('')}
-     <div class="mini" style="margin-top:12px">Total de los topes: <b style="color:var(--tx)">${eur0(Object.keys(DB.cats).reduce((t,c)=>t+(+DB.limites[c]||0),0))}</b> al mes</div>
-   </div>
-   <div class="card">
-     <div class="ttl">Metas de ahorro</div>
-     <div class="mini" style="margin-bottom:6px">Cuando apuntes algo en <b style="color:var(--tx)">Ahorro</b> podrás decir para qué meta es.</div>
-     ${metasAct().map(([id])=>metaFila(id)).join('')||'<div class="mini" style="padding:8px 0">Todavía no tienes ninguna.</div>'}
-     <button class="btn gh" data-newmeta="1" style="margin-top:14px">＋ Nueva meta</button>
-   </div>
-   ${(()=>{const c=syncCfg();return `<div class="card">
-     <div class="ttl">Sincronización</div>
-     ${c?`<div class="row"><div class="ico" style="background:rgba(0,224,143,.14)">🔗</div>
-       <div class="rn"><b>${esc(c.owner)}/${esc(c.repo)}</b>
-         <span>${c.last?'Última vez: '+new Date(c.last).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Todavía sin sincronizar'}</span></div></div>
-       <button class="btn" id="sy-now" style="margin:14px 0 10px">🔄 Sincronizar ahora</button>
-       <button class="btn gh" id="sy-off">Desconectar este dispositivo</button>
-       <div class="mini" style="margin-top:12px">Al desconectar se borra la llave de este dispositivo. Tus gastos siguen aquí y en el repositorio.</div>`
-     :`<div class="mini" style="margin-bottom:14px">Guarda tus gastos en un repositorio privado tuyo y tenlos iguales en el móvil y en el PC. La llave se queda solo en este dispositivo.</div>
-       <div class="f2">
-         <div class="fg"><label>Usuario de GitHub</label><input id="sy-o" value="vcerdan21" autocomplete="off" spellcheck="false"></div>
-         <div class="fg"><label>Repositorio</label><input id="sy-r" value="gastos-datos" autocomplete="off" spellcheck="false"></div>
+  const ms=months(),kAct=mesHoy(),cats=Object.keys(DB.cats),c=syncCfg();
+  const ingAct=+DB.ingresos[kAct]||0;
+  const lims=cats.filter(x=>!NOGASTO.includes(x)&&+DB.limites[x]>0);
+  const totLim=lims.reduce((t,x)=>t+(+DB.limites[x]||0),0);
+  const gasAct={};gmG(kAct).forEach(g=>gasAct[g.c]=(gasAct[g.c]||0)+(+g.a||0));
+  const pasados=lims.filter(x=>(gasAct[x]||0)>DB.limites[x]).length;
+  const metas=metasAct(),metOk=metas.filter(([id])=>metaInfo(id).falta<=0).length;
+  const fijos=(DB.fijosN||[]).filter(fijoActivo),totFij=fijos.reduce((t,f)=>t+(+f.a||0),0);
+  const ultSync=c&&c.last?new Date(c.last).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):null;
+  const stTxt=!c?'Sin conectar':(SYNCST==='err'?'Error al sincronizar':(SYNCST==='sync'?'Sincronizando…':'Sincronizado'));
+  const stCls=!c?'off':(SYNCST==='err'?'err':'ok');
+  return hd('Ajustes','Tu dinero, tus categorías y tus copias')+`<div class="stag cols">
+   <section class="aj">
+     <div class="card ajhero">
+       <div class="ajtop">
+         <svg class="ajlogo" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#00e08f"/><rect x="24" y="52" width="13" height="26" rx="4" fill="#05060a"/><rect x="44" y="36" width="13" height="42" rx="4" fill="#05060a"/><rect x="64" y="22" width="13" height="56" rx="4" fill="#05060a"/></svg>
+         <div class="rn"><b style="font-size:16px">Mis Gastos</b><span>Desde ${mlab(ms[0]).toLowerCase()}</span></div>
+         <button type="button" class="ajst ${stCls}" data-ajsh="sync"><i></i>${stTxt}</button>
        </div>
-       <div class="fg"><label>Llave de acceso</label><input id="sy-t" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false"></div>
-       <button class="btn" id="sy-go">Conectar</button>
-       <div class="mini" style="margin-top:12px">La llave se guarda en este dispositivo, no se envía a ningún sitio salvo a GitHub. Puedes anularla desde GitHub cuando quieras.</div>`}
-   </div>`})()}
-   <div class="card">
-     <div class="ttl">Datos</div>
-     <div class="mini" style="margin-bottom:12px">${DB.gastos.length} gastos guardados en este dispositivo. Haz copia de vez en cuando.</div>
-     <button class="btn" id="exp" style="margin-bottom:10px">⬇ Exportar copia (JSON)</button>
-     <button class="btn gh" id="expc" style="margin-bottom:10px">⬇ Exportar CSV para Excel</button>
-     <button class="btn gh" id="imp" style="margin-bottom:10px">⬆ Importar copia</button>
-     <input type="file" id="fimp" accept=".json" style="display:none">
-     <button class="btn dg" id="rst">↻ Volver a traer del repositorio</button>
-   </div>
+       <div class="ajnum">
+         <div><b>${DB.gastos.length}</b><span>movimientos</span></div>
+         <div><b>${ms.length}</b><span>${ms.length===1?'mes':'meses'}</span></div>
+         <div><b>${cats.length}</b><span>categorías</span></div>
+       </div>
+     </div>
+   </section>
+
+   <section class="aj">
+     <div class="sec">Dinero</div>
+     <div class="card grp">
+       ${ajFila({ic:AJI.ing,col:'#00e08f',t:'Ingresos',s:'Lo que entra cada mes',v:`${eur0(ingAct)}<small>${MESC[+kAct.slice(5,7)-1].toLowerCase()}</small>`,data:'data-ajsh="ing"'})}
+       ${ajFila({ic:AJI.lim,col:'#f9a826',t:'Límites',s:lims.length?`${lims.length} ${lims.length===1?'categoría':'categorías'} con tope${pasados?` · <em class="c-gas">${pasados} pasado${pasados===1?'':'s'}</em>`:''}`:'Ninguna categoría con tope',v:lims.length?`${eur0(totLim)}<small>al mes</small>`:null,data:'data-ajsh="lim"'})}
+       ${ajFila({ic:AJI.meta,col:'#00c2ff',t:'Metas de ahorro',s:metas.length?`${metas.length} ${metas.length===1?'meta':'metas'}${metOk?` · ${metOk} conseguida${metOk===1?'':'s'}`:''}`:'Todavía ninguna',data:'data-ajsh="meta"'})}
+       ${ajFila({ic:AJI.fijo,col:'#8b5cf6',t:'Gastos fijos',s:fijos.length?`${fijos.length} ${fijos.length===1?'activo':'activos'}, se apuntan solos`:'Ninguno activo',v:fijos.length?`${eur0(totFij)}<small>al mes</small>`:null,data:'data-ajfijo="1"'})}
+     </div>
+   </section>
+
+   <section class="aj">
+     <div class="sec"><span>Categorías</span><button type="button" class="seca" id="add-cat">${AJI.mas}Nueva</button></div>
+     <div class="card">
+       <div class="ctg">${cats.map(x=>{const col=ccolor(x),n=(DB.cats[x]||[]).length,lim=+DB.limites[x]||0;
+         return `<button type="button" class="ct" data-editcat="${esc(x)}" style="--cc:${col}">
+           <span class="cti">${cicon(x)}</span><b>${esc(x)}</b>
+           <span>${n?n+' sub'+(n===1?'':'s'):'sin subs'}${lim?' · '+eur0(lim):''}</span></button>`}).join('')}</div>
+       <div class="mini" style="margin-top:12px">Toca una para cambiar su nombre, icono, color, límite o subcategorías.</div>
+     </div>
+   </section>
+
+   <section class="aj">
+     <div class="sec">Copia y sincronización</div>
+     <div class="card grp">
+       ${ajFila({ic:AJI.sync,col:c?(SYNCST==='err'?'#ff5a6e':'#4fe6ad'):'#6e7687',t:'Sincronización',s:c?`${esc(c.repo)} · ${ultSync?'última vez '+ultSync:'todavía sin sincronizar'}`:'Tenlo igual en el móvil y en el PC',data:'data-ajsh="sync"'})}
+       ${ajFila({ic:AJI.exp,col:'#38bdf8',t:'Exportar copia',s:'Archivo JSON con todo',id:'exp',sin:true})}
+       ${ajFila({ic:AJI.csv,col:'#a3e635',t:'Exportar para Excel',s:'Archivo CSV con los movimientos',id:'expc',sin:true})}
+       ${ajFila({ic:AJI.imp,col:'#c084fc',t:'Importar copia',s:'Sustituye los datos por los de un JSON',id:'imp',sin:true})}
+       ${ajFila({ic:AJI.rst,col:'#ff5a6e',t:'Volver a traer del repositorio',s:'Solo si algo se ha descuadrado aquí',id:'rst',sin:true,dg:true})}
+       <input type="file" id="fimp" accept=".json" style="display:none">
+     </div>
+     <div class="mini" style="padding:10px 4px 0">Tus datos viven en este dispositivo${c?' y en tu repositorio privado':''}. Haz copia de vez en cuando.</div>
+   </section>
   </div>`;
 }
+/* ---- paneles de ajustes ---- */
+function ajIngresos(){
+  const ms=months().slice().reverse(),years=[...new Set(ms.map(x=>x.slice(0,4)))];
+  openSheet(`<div class="sht" style="margin-bottom:4px">Ingresos</div>
+   <div class="mini" style="margin-bottom:14px">Nómina y otros ingresos de cada mes. Se guarda al salir de cada casilla.</div>
+   ${years.map(y=>{const mm=ms.filter(x=>x.startsWith(y)),t=mm.reduce((a,k)=>a+(+DB.ingresos[k]||0),0);
+     return `<div class="bmes" style="margin-top:6px"><span>${y}</span><span class="c-ing" data-ingy="${y}">${eur0(t)}</span></div>
+     <div class="card" style="margin:6px 0 14px;padding:4px 14px">${mm.map(k=>`<div class="row">
+       <div class="rn"><b>${MES[+k.slice(5,7)-1]}</b>${k===mesHoy()?'<span>Este mes</span>':''}</div>
+       <div class="eurin"><input type="number" step="1" min="0" inputmode="decimal" value="${+DB.ingresos[k]||0}" data-ing="${k}"><i>€</i></div></div>`).join('')}</div>`}).join('')}
+   <button class="btn gh" id="add-mes">＋ Añadir otro mes</button>`);
+}
+function ajLimites(){
+  const k=mesHoy(),cs=Object.keys(DB.cats).filter(c=>!NOGASTO.includes(c));
+  const gas={};gmG(k).forEach(g=>gas[g.c]=(gas[g.c]||0)+(+g.a||0));
+  openSheet(`<div class="sht" style="margin-bottom:4px">Límites al mes</div>
+   <div class="mini" style="margin-bottom:14px">Tope de gasto por categoría. Pon 0 para quitarlo. La barra es lo que llevas en ${MES[+k.slice(5,7)-1].toLowerCase()}.</div>
+   <div class="card" style="margin:0 0 12px;padding:4px 14px">${cs.map(c=>{const lim=+DB.limites[c]||0,v=gas[c]||0,col=ccolor(c),
+       pc=lim?Math.min(100,v/lim*100):0,over=lim&&v>lim;
+     return `<div class="row">
+       <div class="ico sm" style="background:${col}22">${cicon(c)}</div>
+       <div class="rn"><b>${esc(c)}</b><span data-limtx="${esc(c)}">${lim?`${eur0(v)} de ${eur0(lim)}`:`${eur0(v)} · sin límite`}</span>
+         ${lim?`<div class="bar"><i data-w="${pc.toFixed(1)}" style="background:${over?'#ff5a6e':pc>80?'#f9a826':col}"></i></div>`:''}</div>
+       <div class="eurin"><input type="number" step="5" min="0" inputmode="decimal" value="${lim}" data-lim="${esc(c)}"><i>€</i></div></div>`}).join('')}</div>
+   <div class="mini">Total de los topes: <b style="color:var(--tx)" id="limtot">${eur0(cs.reduce((t,c)=>t+(+DB.limites[c]||0),0))}</b> al mes</div>`);
+}
+function ajMetas(){
+  openSheet(`<div class="sht" style="margin-bottom:4px">Metas de ahorro</div>
+   <div class="mini" style="margin-bottom:12px">Cuando apuntes algo en <b style="color:var(--tx)">Ahorro</b> podrás decir para qué meta es.</div>
+   <div class="card" style="margin:0 0 14px;padding:4px 14px">${metasAct().map(([id])=>metaFila(id)).join('')||'<div class="empty" style="padding:18px 0">Todavía no tienes ninguna.</div>'}</div>
+   <button class="btn" data-newmeta="1">＋ Nueva meta</button>`);
+}
+function ajSync(){
+  const c=syncCfg();
+  openSheet(`<div class="sht" style="margin-bottom:4px">Sincronización</div>
+   ${c?`<div class="card" style="margin:12px 0 14px"><div class="row" style="padding:2px 0">
+       <div class="ico" style="background:rgba(0,224,143,.14)">🔗</div>
+       <div class="rn"><b>${esc(c.owner)}/${esc(c.repo)}</b>
+         <span>${c.last?'Última vez: '+new Date(c.last).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Todavía sin sincronizar'}</span></div></div>
+       ${SYNCST==='err'?`<div class="mini c-gas" style="margin-top:8px">Último error: ${esc(SYNCMSG)}</div>`:''}</div>
+     <button class="btn" id="sy-now" style="margin-bottom:10px">Sincronizar ahora</button>
+     <button class="btn dg" id="sy-off">Desconectar este dispositivo</button>
+     <div class="mini" style="margin-top:12px">Al desconectar se borra la llave de este dispositivo. Tus gastos siguen aquí y en el repositorio.</div>`
+   :`<div class="mini" style="margin-bottom:14px">Guarda tus gastos en un repositorio privado tuyo y tenlos iguales en el móvil y en el PC. La llave se queda solo en este dispositivo.</div>
+     <div class="f2">
+       <div class="fg"><label>Usuario de GitHub</label><input id="sy-o" value="vcerdan21" autocomplete="off" spellcheck="false"></div>
+       <div class="fg"><label>Repositorio</label><input id="sy-r" value="gastos-datos" autocomplete="off" spellcheck="false"></div>
+     </div>
+     <div class="fg"><label>Llave de acceso</label><input id="sy-t" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false"></div>
+     <button class="btn" id="sy-go">Conectar</button>
+     <div class="mini" style="margin-top:12px">La llave no se envía a ningún sitio salvo a GitHub. Puedes anularla desde GitHub cuando quieras.</div>`}`);
+}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-ajsh]');
+  if(s){({ing:ajIngresos,lim:ajLimites,meta:ajMetas,sync:ajSync})[s.dataset.ajsh]();return}
+  if(e.target.closest('[data-ajfijo]')){ADD.modo='fijo';nav('add');return}
+});
 
 /* ============ buscador ============ */
 /* c: categorias marcadas · s: subcategorias marcadas como "categoria␁sub" (vacio = todas) */
@@ -2050,11 +2183,20 @@ document.addEventListener('change',e=>{
   if(e.target.id==='f-c'){const v=e.target.value.trim();if(DB.cats[v]){ADD.c=v;ADD.s=subList(v)[0];
     const fs=document.getElementById('f-s');if(fs&&!fs.value)fs.value=ADD.s;
     const pm=document.getElementById('pk-m');if(pm)pm.innerHTML=metaPicker();pintaRecientes()}}
-  if(e.target.dataset.ing!==undefined){DB.ingresos[e.target.dataset.ing]=+e.target.value||0;save();toast('Ingresos actualizados')}
+  if(e.target.dataset.ing!==undefined){DB.ingresos[e.target.dataset.ing]=+e.target.value||0;save();toast('Ingresos actualizados');
+    const y=e.target.dataset.ing.slice(0,4),ty=document.querySelector('[data-ingy="'+y+'"]');
+    if(ty)ty.textContent=eur0(months().filter(k=>k.startsWith(y)).reduce((a,k)=>a+(+DB.ingresos[k]||0),0));
+    TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true)}
   if(e.target.dataset.lim!==undefined){const c=e.target.dataset.lim,v=Math.max(0,+e.target.value||0);
     if(v>0)DB.limites[c]=v;else delete DB.limites[c];
     save();toast(v>0?'Límite de '+c+': '+eur0(v):'Límite quitado');
-    const fila=e.target.closest('.row');if(fila){const sp=fila.querySelector('.rn span');if(sp)sp.textContent=v>0?'Tope '+eur0(v)+' al mes':'Sin límite'}}
+    const sp=document.querySelector('[data-limtx="'+CSS.escape(c)+'"]');
+    if(sp){const g=sum(gmG(mesHoy()).filter(x=>x.c===c)),rn=sp.parentNode;sp.textContent=v>0?eur0(g)+' de '+eur0(v):eur0(g)+' · sin límite';
+      let br=rn.querySelector('.bar');if(v>0){if(!br){br=document.createElement('div');br.className='bar';br.innerHTML='<i></i>';rn.appendChild(br)}
+        const pc=Math.min(100,g/v*100),i=br.firstElementChild;i.style.background=g>v?'#ff5a6e':pc>80?'#f9a826':ccolor(c);i.style.width=pc.toFixed(1)+'%'}
+      else if(br)br.remove()}
+    const lt=document.getElementById('limtot');if(lt)lt.textContent=eur0(Object.keys(DB.cats).reduce((t,x)=>t+(+DB.limites[x]||0),0));
+    TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true)}
   if(e.target.id==='fimp'&&e.target.files[0]){const r=new FileReader();
     r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.gastos)throw 0;DB=d;migrar();save();render();toast('Copia importada')}
       catch(err){toast('Archivo no válido')}};r.readAsText(e.target.files[0])}
@@ -2211,7 +2353,7 @@ document.addEventListener('click',e=>{
     const tk=(document.getElementById('sy-t').value||'').trim();
     if(!o||!rp||!tk){toast('Faltan datos');return}
     syncPon({owner:o,repo:rp,path:'datos.json',branch:'main',token:tk,last:0});
-    toast('Conectando…');sincronizar(true).then(()=>render());return}
+    closeSheet();toast('Conectando…');sincronizar(true).then(()=>render());return}
   if(id==='sy-now'){sincronizar(true);return}
   if(id==='sy-off'){ask('Se borrará la llave de este dispositivo. Tus gastos se quedan aquí y en el repositorio.',()=>{
     syncQuita();SYNCST='off';pintaSync();render();toast('Desconectado')},'Sí, desconectar');return}
@@ -2295,7 +2437,7 @@ function fundir(rem,loc){
     cfgU:Math.max(+rem.cfgU||0,+loc.cfgU||0),colores:une('colores'),metas:metas,fijosN:[...fmap.values()]};
 }
 
-function pintaSync(){document.querySelectorAll('.syncb').forEach(b=>{b.className='tb syncb '+SYNCST;b.title=syncTit();b.firstElementChild.textContent=syncGlifo()})}
+function pintaSync(){if(CUR==='ajustes'&&!SHEETOPEN&&document.getElementById('v-ajustes').firstChild)pinta('ajustes',true);document.querySelectorAll('.syncb').forEach(b=>{b.className='tb syncb '+SYNCST;b.title=syncTit();b.firstElementChild.textContent=syncGlifo()})}
 
 async function sincronizar(manual,intento){
   const c=syncCfg();

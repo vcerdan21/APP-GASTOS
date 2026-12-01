@@ -493,6 +493,10 @@ nav .fab:active{transform:scale(.93)}
 .eurin input{text-align:right;padding:9px 26px 9px 10px;font-size:14.5px;font-weight:650;font-variant-numeric:tabular-nums}
 .eurin i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--tx3);font-size:13px;pointer-events:none}
 .sheet .card .eurin input{background:var(--s3)}
+.ingdel{flex:0 0 36px;width:36px;height:36px;margin-right:-6px;border:0;border-radius:10px;background:none;color:var(--tx3);display:grid;place-items:center;cursor:pointer;padding:0}
+.ingdel svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ingdel:active{background:rgba(255,90,110,.12);color:var(--gas)}
+@media (hover:hover){.ingdel:hover{color:var(--gas)}}
 .eurin input::-webkit-inner-spin-button,.eurin input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .eurin input{-moz-appearance:textfield}
 </style>
@@ -550,7 +554,7 @@ function save(){DB.cfgU=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D
 const MIG=6;
 function migrar(){
   DB.icons=DB.icons||{}; DB.limites=DB.limites||{}; DB.cats=DB.cats||{}; DB.borrados=DB.borrados||{};
-  DB.colores=DB.colores||{}; DB.metas=DB.metas||{};
+  DB.colores=DB.colores||{}; DB.metas=DB.metas||{}; DB.ingU=DB.ingU||{};
   DB.fijosN=Array.isArray(DB.fijosN)?DB.fijosN:[];
   const v=DB.mig||0;
   if(v<MIG){
@@ -693,6 +697,7 @@ const axf=n=>{n=+n||0;const a=Math.abs(n);
 const IC={
   bus:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  tr:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   del:'<svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/></svg>'
 };
@@ -1754,13 +1759,25 @@ function vAjustes(){
 function ajIngresos(){
   const ms=months().slice().reverse(),years=[...new Set(ms.map(x=>x.slice(0,4)))];
   openSheet(`<div class="sht" style="margin-bottom:4px">Ingresos</div>
-   <div class="mini" style="margin-bottom:14px">Nómina y otros ingresos de cada mes. Se guarda al salir de cada casilla.</div>
+   <div class="mini" style="margin-bottom:14px">Nómina y otros ingresos de cada mes. Se guarda al salir de cada casilla; la papelera borra el ingreso de ese mes.</div>
    ${years.map(y=>{const mm=ms.filter(x=>x.startsWith(y)),t=mm.reduce((a,k)=>a+(+DB.ingresos[k]||0),0);
      return `<div class="bmes" style="margin-top:6px"><span>${y}</span><span class="c-ing" data-ingy="${y}">${eur0(t)}</span></div>
      <div class="card" style="margin:6px 0 14px;padding:4px 14px">${mm.map(k=>`<div class="row">
-       <div class="rn"><b>${MES[+k.slice(5,7)-1]}</b>${k===mesHoy()?'<span>Este mes</span>':''}</div>
-       <div class="eurin"><input type="number" step="1" min="0" inputmode="decimal" value="${+DB.ingresos[k]||0}" data-ing="${k}"><i>€</i></div></div>`).join('')}</div>`}).join('')}
+       <div class="rn"><b>${MES[+k.slice(5,7)-1]}</b>${(()=>{const t=[];if(k===mesHoy())t.push('Este mes');if(!(+DB.ingresos[k]))t.push('Sin ingreso');return t.length?'<span>'+t.join(' · ')+'</span>':''})()}</div>
+       <div class="eurin"><input type="number" step="1" min="0" inputmode="decimal" value="${+DB.ingresos[k]||0}" data-ing="${k}"><i>€</i></div>
+       <button type="button" class="ingdel" data-ingdel="${k}" aria-label="Borrar el ingreso de ${MES[+k.slice(5,7)-1]} ${k.slice(0,4)}"${DB.ingresos[k]===undefined?' style="visibility:hidden"':''}>${IC.tr}</button></div>`).join('')}</div>`}).join('')}
    <button class="btn gh" id="add-mes">＋ Añadir otro mes</button>`);
+}
+/* borrar el ingreso de un mes, con «Deshacer» durante unos segundos */
+function borrarIngreso(k){
+  if(DB.ingresos[k]===undefined)return;
+  const v=DB.ingresos[k];
+  delete DB.ingresos[k];DB.borrados['ing:'+k]=Date.now();save();
+  const reabre=()=>{TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true);if(SHEETOPEN&&document.querySelector('[data-ingdel]'))ajIngresos();else render(null,true)};
+  reabre();
+  toast('Borrado: ingreso de '+mlab(k).toLowerCase()+' · '+eur0(v),{txt:'Deshacer',fn:()=>{
+    /* ingU mas reciente que el borrado: asi la sincronizacion no lo vuelve a quitar */
+    DB.ingresos[k]=v;DB.ingU[k]=Date.now();delete DB.borrados['ing:'+k];save();reabre();toast('Recuperado')}});
 }
 function ajLimites(){
   const k=mesHoy(),cs=Object.keys(DB.cats).filter(c=>!NOGASTO.includes(c));
@@ -1803,6 +1820,8 @@ function ajSync(){
      <div class="mini" style="margin-top:12px">La llave no se envía a ningún sitio salvo a GitHub. Puedes anularla desde GitHub cuando quieras.</div>`}`);
 }
 document.addEventListener('click',e=>{
+  const idl=e.target.closest('[data-ingdel]');
+  if(idl){borrarIngreso(idl.dataset.ingdel);return}
   const s=e.target.closest('[data-ajsh]');
   if(s){({ing:ajIngresos,lim:ajLimites,meta:ajMetas,sync:ajSync})[s.dataset.ajsh]();return}
   if(e.target.closest('[data-ajfijo]')){ADD.modo='fijo';nav('add');return}
@@ -2183,7 +2202,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='f-c'){const v=e.target.value.trim();if(DB.cats[v]){ADD.c=v;ADD.s=subList(v)[0];
     const fs=document.getElementById('f-s');if(fs&&!fs.value)fs.value=ADD.s;
     const pm=document.getElementById('pk-m');if(pm)pm.innerHTML=metaPicker();pintaRecientes()}}
-  if(e.target.dataset.ing!==undefined){DB.ingresos[e.target.dataset.ing]=+e.target.value||0;save();toast('Ingresos actualizados');
+  if(e.target.dataset.ing!==undefined){DB.ingresos[e.target.dataset.ing]=+e.target.value||0;DB.ingU[e.target.dataset.ing]=Date.now();save();toast('Ingresos actualizados');
     const y=e.target.dataset.ing.slice(0,4),ty=document.querySelector('[data-ingy="'+y+'"]');
     if(ty)ty.textContent=eur0(months().filter(k=>k.startsWith(y)).reduce((a,k)=>a+(+DB.ingresos[k]||0),0));
     TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true)}
@@ -2336,7 +2355,7 @@ document.addEventListener('click',e=>{
     <button class="btn" id="am-go">Añadir mes</button>`);return}
   if(id==='am-go'){const k=document.getElementById('am-k').value;
     if(!/^\d{4}-\d{2}$/.test(k||'')){toast('Elige un mes');return}
-    DB.ingresos[k]=+document.getElementById('am-i').value||0;
+    DB.ingresos[k]=+document.getElementById('am-i').value||0;DB.ingU[k]=Date.now();
     save();closeSheet();render();toast('Mes añadido');return}
   if(id==='add-cat'){nuevaCat();return}
   /* --- datos --- */
@@ -2407,7 +2426,7 @@ async function ghEscribir(c,datos,sha){
 
 function paquete(){return{v:1,gastos:DB.gastos||[],ingresos:DB.ingresos||{},cats:DB.cats||{},
   icons:DB.icons||{},limites:DB.limites||{},borrados:DB.borrados||{},mig:+DB.mig||0,cfgU:+DB.cfgU||0,
-  colores:DB.colores||{},metas:DB.metas||{},fijosN:DB.fijosN||[]}}
+  colores:DB.colores||{},metas:DB.metas||{},fijosN:DB.fijosN||[],ingU:DB.ingU||{}}}
 
 /* fusion: los movimientos se unen por id (gana el editado mas tarde);
    la configuracion la aporta el dispositivo que guardo mas recientemente */
@@ -2432,7 +2451,11 @@ function fundir(rem,loc){
   (rem.fijosN||[]).forEach(f=>{if(f&&f.id)fmap.set(f.id,f)});
   (loc.fijosN||[]).forEach(f=>{if(!f||!f.id)return;const o=fmap.get(f.id);
     if(!o||(+f.u||0)>=(+o.u||0))fmap.set(f.id,f)});
-  return{v:1,gastos:gastos,ingresos:une('ingresos'),cats:une('cats'),icons:une('icons'),
+  /* ingresos: un mes borrado no vuelve salvo que se haya puesto de nuevo despues del borrado */
+  const ingU={};[rem.ingU||{},loc.ingU||{}].forEach(o=>Object.keys(o).forEach(k=>{ingU[k]=Math.max(+ingU[k]||0,+o[k]||0)}));
+  const ingresos=une('ingresos');
+  Object.keys(ingresos).forEach(k=>{const b=bor['ing:'+k];if(b&&b>=(+ingU[k]||0))delete ingresos[k]});
+  return{v:1,gastos:gastos,ingresos:ingresos,ingU:ingU,cats:une('cats'),icons:une('icons'),
     limites:une('limites'),borrados:bor,mig:Math.max(+rem.mig||0,+loc.mig||0),
     cfgU:Math.max(+rem.cfgU||0,+loc.cfgU||0),colores:une('colores'),metas:metas,fijosN:[...fmap.values()]};
 }
@@ -2453,7 +2476,7 @@ async function sincronizar(manual,intento){
     if(antes!==despues){
       DB.gastos=fus.gastos;DB.ingresos=fus.ingresos;DB.cats=fus.cats;DB.icons=fus.icons;
       DB.limites=fus.limites;DB.borrados=fus.borrados;DB.mig=fus.mig;DB.cfgU=fus.cfgU;
-      DB.colores=fus.colores;DB.metas=fus.metas;DB.fijosN=fus.fijosN||[];
+      DB.colores=fus.colores;DB.metas=fus.metas;DB.fijosN=fus.fijosN||[];DB.ingU=fus.ingU||{};
       Object.keys(DB.cats).forEach(asignaColor);
       try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
     }

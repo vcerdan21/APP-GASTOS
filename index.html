@@ -195,12 +195,16 @@ h1{margin:0;font-family:var(--fd);font-size:29px;font-weight:700;letter-spacing:
 .lch.act .br{opacity:.38}.lch.act .br.hi{opacity:1}
 .chw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .chb{touch-action:pan-x pan-y}
-.rdo{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:center;font-size:12.5px;color:var(--tx2);font-weight:550;margin-bottom:8px;min-height:40px;align-content:flex-start}
-.rdo .rdl{flex:0 0 100%;font-size:12px;font-weight:650;color:var(--tx3)}
+.rdo{display:grid;grid-template-columns:repeat(auto-fill,min(100%,var(--lgw,150px)));gap:3px 18px;align-items:center;font-size:12.5px;color:var(--tx2);font-weight:550;margin-bottom:8px;min-height:40px;align-content:start}
+.rdo .rdl{grid-column:1/-1;font-size:12px;font-weight:650;color:var(--tx3)}
+.rdo .lgi{display:flex;min-width:0}
+.rdo .lgi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rdo .lgi .e{margin-left:auto;padding-left:6px;flex:0 0 auto}
+.rdo.mide{display:block}.rdo.mide .lgi{width:max-content}.rdo.mide .lgi .nm{overflow:visible}
 .lch.act{}
 .chw:has(svg.act) .rdl{color:var(--tx)}
-.rdo .lgi .e{color:var(--tx);font-weight:700;font-variant-numeric:tabular-nums;margin-left:1px}
-.rdo .ej{font-size:10.5px;color:var(--tx3);border:1px solid var(--line2);border-radius:5px;padding:0 4px;margin-left:2px}
+.rdo .lgi .e{color:var(--tx);font-weight:700;font-variant-numeric:tabular-nums}
+.rdo .ej{font-size:9.5px;font-weight:700;color:var(--tx3);border:1px solid var(--line2);border-radius:4px;padding:0 3px;line-height:13px;flex:0 0 auto}
 .lgd{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--tx2);font-weight:550}
 .lgi{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .lgi .e{color:var(--tx3);font-variant-numeric:tabular-nums}
@@ -829,10 +833,10 @@ function readout(sp,i){
   const f=opt.cent?eur:eur0;
   let h=`<b class="rdl">${esc(lab)}</b>`;
   series.forEach((s,si)=>{const v=vals[si];
-    h+=`<span class="lgi">${s.dash?`<i class="dsh" style="color:${s.col}"></i>`:`<i class="dot" style="background:${s.col}"></i>`}${esc(s.name||'')}
-      <span class="e">${v==null?'—':f(v)}</span>${sp.der[si]?'<span class="ej">eje dcho.</span>':''}</span>`});
+    h+=`<span class="lgi">${s.dash?`<i class="dsh" style="color:${s.col}"></i>`:`<i class="dot" style="background:${s.col}"></i>`}<span class="nm">${esc(s.name||'')}</span>${sp.der[si]?'<span class="ej" title="Se mide en el eje de la derecha">D</span>':''}
+      <span class="e">${v==null?'—':f(v)}</span></span>`});
   if(series.length>1&&opt.dif&&vals[0]!=null&&vals[1]!=null){const d=vals[1]-vals[0];
-    h+=`<span class="lgi">${esc(opt.dif)}<span class="e" style="color:${d>=0?'var(--ing)':'var(--gas)'}">${d<0?'−':''}${eur0(Math.abs(d))}</span></span>`}
+    h+=`<span class="lgi"><span class="nm">${esc(opt.dif)}</span><span class="e" style="color:${d>=0?'var(--ing)':'var(--gas)'}">${d<0?'−':''}${eur0(Math.abs(d))}</span></span>`}
   return h;
 }
 /* paso redondo para que el eje tenga justo 4 tramos */
@@ -861,9 +865,12 @@ function lineSVG(sp,W){
   if(doble){let a=0,b=0;series.forEach((s,i)=>{
     g+=der[i]?`<circle cx="${W-PR+10+9*(b++)}" cy="7" r="3" fill="${s.col}"/>`:`<circle cx="${PL-10-9*(a++)}" cy="7" r="3" fill="${s.col}"/>`})}
   /* etiquetas del eje horizontal: las que quepan, y siempre la ultima */
-  const salto=Math.max(1,Math.ceil(n/Math.max(2,Math.floor((W-PL-PR)/(opt.dias?30:Math.max(38,16+7*Math.max(...labels.map(l=>String(l).length)))))))),ult=n-1;
+  const lw=opt.dias?30:Math.max(38,16+7*Math.max(...labels.map(l=>String(l).length)));
+  let salto=Math.max(1,Math.ceil(n/Math.max(2,Math.floor((W-PL-PR)/lw))));
+  if(!opt.dias)salto=[1,2,3,4,6,12,24,36,48].find(v=>v>=salto)||salto;
+  const ult=n-1;
   labels.forEach((l,i)=>{
-    if(i!==ult&&(i%salto||ult-i<salto*0.7))return;
+    if(i!==ult&&(i%salto||(ult-i)*band<lw*(bar?1:1.05)))return;
     g+=`<text x="${x(i).toFixed(1)}" y="${H-6}" text-anchor="${bar?'middle':(i===ult&&n>1?'end':(i===0?'start':'middle'))}">${esc(l)}</text>`;
   });
   let lin='',pts='',defs='';
@@ -901,12 +908,32 @@ function lineSVG(sp,W){
     <rect x="${PL-8}" y="0" width="${W-PL-PR+16}" height="${H-PB+4}" fill="transparent"/></svg>`,
     {x0,paso:band}];
 }
+/* mide de una vez todas las lecturas posibles (total y cada punto) en una capa invisible */
+function fijaLeyenda(rd,sp){
+  const W=rd.clientWidth;if(!W)return;
+  let all='';for(let i=-1;i<sp.labels.length;i++)all+=`<div class="rdo mide">${readout(sp,i<0?null:i)}</div>`;
+  const tmp=document.createElement('div');
+  tmp.style.cssText=`position:absolute;left:0;top:0;width:${W}px;visibility:hidden;pointer-events:none`;
+  tmp.innerHTML=all;rd.parentNode.appendChild(tmp);
+  let lw=0;tmp.querySelectorAll('.lgi').forEach(e=>lw=Math.max(lw,e.offsetWidth));
+  /* con 4 series o mas, al menos dos columnas: si un nombre no cabe se recorta con «…» */
+  lw=Math.ceil(lw+2);if(sp.series.length>3)lw=Math.min(lw,Math.floor((W-18)/2)-1);
+  lw+='px';
+  tmp.querySelectorAll('.rdo').forEach(r=>{r.classList.remove('mide');r.style.setProperty('--lgw',lw)});
+  let mh=0;tmp.querySelectorAll('.rdo').forEach(r=>mh=Math.max(mh,r.offsetHeight));
+  tmp.remove();
+  rd.style.setProperty('--lgw',lw);rd.style.minHeight=mh+'px';
+}
 function drawCharts(){
   document.querySelectorAll('.chb[data-ch]').forEach(el=>{
     const sp=CHS.get(el.dataset.ch),w=Math.round(el.clientWidth);
     if(!sp||!w||el._w===w)return;
     el._w=w;const r=lineSVG(sp,w);el.innerHTML=r[0];
     const sv=el.firstElementChild;sv._m=r[1];sv._sp=sp;
+    /* la leyenda reserva el alto de su caso mas largo: asi el grafico no salta al recorrerlo */
+    const rd=el.closest('.chw').querySelector('.rdo');
+    /* y va en columnas del ancho de su elemento mas largo: cada serie siempre en el mismo sitio */
+    if(rd)fijaLeyenda(rd,sp);
     if(!el._t){el._t=1;chTouch(el)}
   });
   if(CHS.size>80){const vivos=new Set([...document.querySelectorAll('.chb[data-ch]')].map(e=>e.dataset.ch));

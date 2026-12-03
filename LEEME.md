@@ -56,9 +56,9 @@ El **botón atrás del móvil** cierra el panel que esté abierto o vuelve a Ini
 
 ## Gráficos
 
-Se dibujan al ancho real de la pantalla (móvil u ordenador). La fila de encima de cada gráfico muestra el total; al **tocar un punto** (o pasar el ratón) muestra los valores de ese punto, sin tapar el dibujo. Manteniendo pulsado un instante y arrastrando se recorre el gráfico. Deslizar sobre un gráfico cambia de pestaña como en cualquier otro sitio.
+Se dibujan al ancho real de la pantalla (móvil u ordenador). La fila de encima de cada gráfico muestra el total, con cada serie siempre en su sitio (en columnas y con un alto fijo, para que el gráfico no se mueva al recorrerlo); al **tocar un punto** (o pasar el ratón) muestra los valores de ese punto, sin tapar el dibujo. Manteniendo pulsado un instante y arrastrando se recorre el gráfico. Deslizar sobre un gráfico cambia de pestaña como en cualquier otro sitio.
 
-En el gráfico de las cinco categorías, si una es al menos 3 veces mayor que el resto se mide en un **segundo eje a la derecha** (lleva la etiqueta «eje dcho.») para que las demás no queden aplastadas.
+En el gráfico de las cinco categorías, si una es al menos 3 veces mayor que el resto se mide en un **segundo eje a la derecha** (lleva una «D» junto a su nombre) para que las demás no queden aplastadas.
 
 ## Datos
 

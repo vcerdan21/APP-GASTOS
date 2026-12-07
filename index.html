@@ -533,6 +533,15 @@ nav .fab:active{transform:scale(.93)}
 @media (hover:hover){.ingdel:hover{color:var(--gas)}}
 .eurin input::-webkit-inner-spin-button,.eurin input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .eurin input{-moz-appearance:textfield}
+.ingh{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(0,224,143,.14);color:var(--ing);margin-left:4px;vertical-align:1px}
+.row.tap .ajc{margin-right:-4px}
+.inglin{gap:8px}
+.inglin .ingn{flex:1;min-width:0;background:transparent!important;border:1px solid transparent;padding:9px 8px;margin-left:-8px;font-size:14.5px;font-weight:600}
+.inglin .ingn:focus{border-color:var(--tx2);background:var(--s3)!important}
+.ingadd{display:flex;gap:8px}
+.ingadd>input{flex:1;min-width:0}
+.ingadd .eurin{flex:0 0 120px}
+.sheet .card .ingadd>input{background:var(--s3)}
 </style>
 </head>
 <body>
@@ -589,6 +598,7 @@ const MIG=6;
 function migrar(){
   DB.icons=DB.icons||{}; DB.limites=DB.limites||{}; DB.cats=DB.cats||{}; DB.borrados=DB.borrados||{};
   DB.colores=DB.colores||{}; DB.metas=DB.metas||{}; DB.ingU=DB.ingU||{};
+  DB.catU=DB.catU||{}; DB.ingD=DB.ingD||{};
   DB.fijosN=Array.isArray(DB.fijosN)?DB.fijosN:[];
   const v=DB.mig||0;
   if(v<MIG){
@@ -677,7 +687,12 @@ const subDe=g=>(g&&g.s&&g.s!==g.c)?g.s:'';
 const SINSUB='Sin subcategoría';
 /* subcategoria que sale marcada al elegir una categoria (la primera de su lista; se puede desmarcar) */
 const sub1=c=>(DB.cats[c]||[])[0]||'';
-function ensureCat(c,sb){if(!DB.cats[c])DB.cats[c]=[];asignaColor(c);if(sb&&sb!==c&&!DB.cats[c].includes(sb))DB.cats[c].push(sb)}
+/* una categoria creada (o vuelta a crear) apunta cuando: asi un borrado anterior no la quita al sincronizar */
+function catNace(c){DB.catU=DB.catU||{};DB.catU[c]=Date.now();if(DB.borrados)delete DB.borrados['cat:'+c]}
+/* borrar una categoria deja constancia en borrados: si no, la sincronizacion la traia de vuelta del repositorio */
+function catMuere(c){DB.borrados['cat:'+c]=Date.now();if(DB.catU)delete DB.catU[c];
+  delete DB.cats[c];delete DB.icons[c];delete DB.limites[c]}
+function ensureCat(c,sb){if(!DB.cats[c]){DB.cats[c]=[];catNace(c)}asignaColor(c);if(sb&&sb!==c&&!DB.cats[c].includes(sb))DB.cats[c].push(sb)}
 /* importe de un movimiento: el ahorro no es gasto, va en azul y sin signo menos */
 function raMov(g){return esAh(g)?`<div class="ra" style="color:#00c2ff">${eur(g.a)}</div>`
   :`<div class="ra" style="color:#ff8a97">−${eur(g.a)}</div>`}
@@ -1725,6 +1740,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target,enCampo=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if(e.key==='Escape'&&SHEETOPEN){closeSheet();return}
+  if(e.key==='Enter'&&SHEETOPEN&&t&&(t.id==='in-n'||t.id==='in-a')){e.preventDefault();const b=document.getElementById('in-go');if(b)b.click();return}
   if(SHEETOPEN)return;
   if(CUR==='add'&&ADD.modo==='rapido'){
     if(e.key==='Enter'&&(!enCampo||t.id==='f-t')){e.preventDefault();document.getElementById('f-go').click();return}
@@ -1839,7 +1855,7 @@ function vAjustes(){
    <section class="aj">
      <div class="sec">Dinero</div>
      <div class="card grp">
-       ${ajFila({ic:AJI.ing,col:'#00e08f',t:'Ingresos',s:'Lo que entra cada mes',v:`${eur0(ingAct)}<small>${MESC[+kAct.slice(5,7)-1].toLowerCase()}</small>`,data:'data-ajsh="ing"'})}
+       ${ajFila({ic:AJI.ing,col:'#00e08f',t:'Ingresos',s:(()=>{const l=ingLista(kAct);return l.length>1?esc(l.map(x=>x.n).join(' + ')):'Nómina y otros ingresos de cada mes'})(),v:`${eur0(ingAct)}<small>${MESC[+kAct.slice(5,7)-1].toLowerCase()}</small>`,data:'data-ajsh="ing"'})}
        ${ajFila({ic:AJI.lim,col:'#f9a826',t:'Límites',s:lims.length?`${lims.length} ${lims.length===1?'categoría':'categorías'} con tope${pasados?` · <em class="c-gas">${pasados} pasado${pasados===1?'':'s'}</em>`:''}`:'Ninguna categoría con tope',v:lims.length?`${eur0(totLim)}<small>al mes</small>`:null,data:'data-ajsh="lim"'})}
        ${ajFila({ic:AJI.meta,col:'#00c2ff',t:'Metas de ahorro',s:metas.length?`${metas.length} ${metas.length===1?'meta':'metas'}${metOk?` · ${metOk} conseguida${metOk===1?'':'s'}`:''}`:'Todavía ninguna',data:'data-ajsh="meta"'})}
        ${ajFila({ic:AJI.fijo,col:'#8b5cf6',t:'Gastos fijos',s:fijos.length?`${fijos.length} ${fijos.length===1?'activo':'activos'}, se apuntan solos`:'Ninguno activo',v:fijos.length?`${eur0(totFij)}<small>al mes</small>`:null,data:'data-ajfijo="1"'})}
@@ -1872,28 +1888,91 @@ function vAjustes(){
   </div>`;
 }
 /* ---- paneles de ajustes ---- */
+/* ---- ingresos con desglose ----
+   DB.ingresos[mes] sigue siendo el TOTAL: es lo que usan Inicio, los graficos y el balance.
+   DB.ingD[mes] = [{id,n,a}] guarda de que se compone (nomina, extras, ventas...) y solo se ve en Ajustes → Ingresos.
+   Un mes de antes, sin desglose, se muestra como una sola linea «Nómina» con su total. */
+const ING1='Nómina';
+let INGK=null;
+function ingLista(k){
+  if(Array.isArray(DB.ingD[k]))return DB.ingD[k].map(x=>({...x}));
+  const v=+DB.ingresos[k]||0;
+  return v>0?[{id:'i0',n:ING1,a:v}]:[];
+}
+function ingGuarda(k,l){
+  DB.ingD[k]=l.map(x=>({id:x.id,n:String(x.n||'').trim(),a:+(+x.a||0).toFixed(2)}));
+  DB.ingresos[k]=+DB.ingD[k].reduce((t,x)=>t+x.a,0).toFixed(2);
+  DB.ingU[k]=Date.now();delete DB.borrados['ing:'+k];save();
+  TABS.forEach(t=>SUCIO[t]=true);
+}
+function ingConceptos(){const s=new Set([ING1]);
+  Object.values(DB.ingD||{}).forEach(l=>Array.isArray(l)&&l.forEach(x=>{if(x.n)s.add(x.n)}));return [...s]}
 function ajIngresos(){
+  INGK=null;
   const ms=months().slice().reverse(),years=[...new Set(ms.map(x=>x.slice(0,4)))];
   openSheet(`<div class="sht" style="margin-bottom:4px">Ingresos</div>
-   <div class="mini" style="margin-bottom:14px">Nómina y otros ingresos de cada mes. Se guarda al salir de cada casilla; la papelera borra el ingreso de ese mes.</div>
+   <div class="mini" style="margin-bottom:14px">Toca un mes para ver de qué se compone y apuntar más ingresos: nómina, extras, ventas… En Inicio y en los gráficos se ve solo el total.</div>
    ${years.map(y=>{const mm=ms.filter(x=>x.startsWith(y)),t=mm.reduce((a,k)=>a+(+DB.ingresos[k]||0),0);
-     return `<div class="bmes" style="margin-top:6px"><span>${y}</span><span class="c-ing" data-ingy="${y}">${eur0(t)}</span></div>
-     <div class="card" style="margin:6px 0 14px;padding:4px 14px">${mm.map(k=>`<div class="row">
-       <div class="rn"><b>${MES[+k.slice(5,7)-1]}</b>${(()=>{const t=[];if(k===mesHoy())t.push('Este mes');if(!(+DB.ingresos[k]))t.push('Sin ingreso');return t.length?'<span>'+t.join(' · ')+'</span>':''})()}</div>
-       <div class="eurin"><input type="number" step="1" min="0" inputmode="decimal" value="${+DB.ingresos[k]||0}" data-ing="${k}"><i>€</i></div>
-       <button type="button" class="ingdel" data-ingdel="${k}" aria-label="Borrar el ingreso de ${MES[+k.slice(5,7)-1]} ${k.slice(0,4)}"${DB.ingresos[k]===undefined?' style="visibility:hidden"':''}>${IC.tr}</button></div>`).join('')}</div>`}).join('')}
+     return `<div class="bmes" style="margin-top:6px"><span>${y}</span><span class="c-ing">${eur0(t)}</span></div>
+     <div class="card" style="margin:6px 0 14px;padding:4px 14px">${mm.map(k=>{const l=ingLista(k),t=+DB.ingresos[k]||0;
+       const det=l.length?l.map(x=>esc(x.n||'Sin nombre')).join(' · '):'Sin ingreso';
+       return `<div class="row tap" data-ingmes="${k}">
+       <div class="rn"><b>${MES[+k.slice(5,7)-1]}${k===mesHoy()?' <span class="ingh">Este mes</span>':''}</b><span>${det}</span></div>
+       <div class="ra"${t?' style="color:var(--ing)"':' style="color:var(--tx3)"'}>${eur(t)}${l.length>1?`<small>${l.length} ingresos</small>`:''}</div>
+       <svg class="ajc" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>`}).join('')}</div>`}).join('')}
    <button class="btn gh" id="add-mes">＋ Añadir otro mes</button>`);
 }
-/* borrar el ingreso de un mes, con «Deshacer» durante unos segundos */
+function ingFilas(k){const l=ingLista(k);
+  return l.map(x=>`<div class="row inglin">
+    <input class="ingn" value="${esc(x.n)}" placeholder="Concepto" data-ingn="${esc(x.id)}" autocomplete="off" aria-label="Concepto">
+    <div class="eurin"><input type="number" step="0.01" min="0" inputmode="decimal" value="${+x.a||0}" data-inga="${esc(x.id)}" aria-label="Importe de ${esc(x.n)}"><i>€</i></div>
+    <button type="button" class="ingdel" data-ingx="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${IC.tr}</button></div>`).join('')
+    ||'<div class="empty" style="padding:18px 0">Este mes aún no tiene ingresos.</div>'}
+/* detalle de un mes: cada ingreso con su concepto, y abajo para añadir otro */
+function ingMes(k){
+  INGK=k;
+  if(!SHEETOPEN)openSheet('');
+  const l=ingLista(k),t=+DB.ingresos[k]||0;
+  document.getElementById('sc').innerHTML=`<button type="button" class="shbk" data-ingvolver="1">← Todos los meses</button>
+   <div class="sht" style="margin-bottom:0">Ingresos de ${esc(mlab(k).toLowerCase())}</div>
+   <div class="big" style="font-size:36px;margin:2px 0 2px;color:var(--ing)" id="ingtot">${eur(t)}</div>
+   <div class="mini" style="margin-bottom:14px">${l.length>1?`${l.length} ingresos que en Inicio cuentan como uno solo.`:'En Inicio y en los gráficos cuenta como un solo ingreso.'} Los cambios se guardan al salir de cada casilla.</div>
+   <div class="card" style="margin:0 0 14px;padding:4px 14px" id="inglis">${ingFilas(k)}</div>
+   <div class="card" style="margin:0 0 14px">
+     <div class="ttl" style="margin-bottom:10px">${l.length?'Añadir otro ingreso':'Añadir un ingreso'}</div>
+     <div class="ingadd">
+       <input id="in-n" placeholder="${l.length?'Venta, extra, bizum…':ING1}" value="${l.length?'':ING1}" list="dl-ing" autocomplete="off" aria-label="Concepto">
+       <div class="eurin"><input id="in-a" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0" aria-label="Importe"><i>€</i></div>
+     </div>
+     <datalist id="dl-ing">${ingConceptos().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+     <button class="btn" id="in-go" type="button" style="margin-top:10px">Añadir</button>
+   </div>
+   ${t?`<button class="btn dg" type="button" data-ingdel="${k}">Borrar todos los ingresos de ${esc(MES[+k.slice(5,7)-1].toLowerCase())}</button>`:''}`;
+  document.getElementById('sheet').scrollTop=0;
+}
+function ingRepinta(){if(!INGK)return;
+  const t=document.getElementById('ingtot');if(t)t.textContent=eur(+DB.ingresos[INGK]||0);
+  pinta('ajustes',true)}
+/* quitar una linea del desglose, con «Deshacer» */
+function ingQuita(k,id){
+  const l=ingLista(k),i=l.findIndex(x=>x.id===id);if(i<0)return;
+  const x=l[i],antes=ingLista(k);
+  l.splice(i,1);ingGuarda(k,l);if(INGK===k&&SHEETOPEN)ingMes(k);pinta('ajustes',true);
+  toast('Quitado: '+(x.n||'ingreso')+' · '+eur(x.a),{txt:'Deshacer',fn:()=>{
+    ingGuarda(k,antes);
+    if(INGK===k&&SHEETOPEN)ingMes(k);pinta('ajustes',true);toast('Recuperado')}});
+}
+/* borrar todos los ingresos de un mes, con «Deshacer» durante unos segundos */
 function borrarIngreso(k){
   if(DB.ingresos[k]===undefined)return;
-  const v=DB.ingresos[k];
-  delete DB.ingresos[k];DB.borrados['ing:'+k]=Date.now();save();
-  const reabre=()=>{TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true);if(SHEETOPEN&&document.querySelector('[data-ingdel]'))ajIngresos();else render(null,true)};
+  const v=DB.ingresos[k],det=DB.ingD[k];
+  delete DB.ingresos[k];delete DB.ingD[k];DB.borrados['ing:'+k]=Date.now();save();
+  const reabre=()=>{TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true);
+    if(SHEETOPEN&&document.querySelector('#sc [data-ingmes],#sc [data-ingvolver]'))ajIngresos();else render(null,true)};
   reabre();
-  toast('Borrado: ingreso de '+mlab(k).toLowerCase()+' · '+eur0(v),{txt:'Deshacer',fn:()=>{
+  toast('Borrado: ingresos de '+mlab(k).toLowerCase()+' · '+eur0(v),{txt:'Deshacer',fn:()=>{
     /* ingU mas reciente que el borrado: asi la sincronizacion no lo vuelve a quitar */
-    DB.ingresos[k]=v;DB.ingU[k]=Date.now();delete DB.borrados['ing:'+k];save();reabre();toast('Recuperado')}});
+    DB.ingresos[k]=v;if(det)DB.ingD[k]=det;DB.ingU[k]=Date.now();delete DB.borrados['ing:'+k];save();reabre();toast('Recuperado')}});
 }
 function ajLimites(){
   const k=mesHoy(),cs=Object.keys(DB.cats).filter(c=>!NOGASTO.includes(c));
@@ -1938,6 +2017,19 @@ function ajSync(){
 document.addEventListener('click',e=>{
   const idl=e.target.closest('[data-ingdel]');
   if(idl){borrarIngreso(idl.dataset.ingdel);return}
+  const im=e.target.closest('[data-ingmes]');
+  if(im){ingMes(im.dataset.ingmes);return}
+  if(e.target.closest('[data-ingvolver]')){ajIngresos();return}
+  const ix=e.target.closest('[data-ingx]');
+  if(ix&&INGK){ingQuita(INGK,ix.dataset.ingx);return}
+  if(e.target.closest('#in-go')&&INGK){
+    const k=INGK,n=(document.getElementById('in-n').value||'').trim()||'Ingreso';
+    const a=parseFloat(String(document.getElementById('in-a').value||'').replace(',','.'));
+    if(!a||a<=0){toast('Pon un importe');document.getElementById('in-a').focus();return}
+    const l=ingLista(k);l.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,a});
+    ingGuarda(k,l);ingMes(k);pinta('ajustes',true);
+    if(navigator.vibrate)navigator.vibrate([10,40,14]);
+    toast('✓ '+n+' · '+eur(a)+' añadido');return}
   const s=e.target.closest('[data-ajsh]');
   if(s){({ing:ajIngresos,lim:ajLimites,meta:ajMetas,sync:ajSync})[s.dataset.ajsh]();return}
   if(e.target.closest('[data-ajfijo]')){ADD.modo='fijo';nav('add');return}
@@ -2317,10 +2409,11 @@ document.addEventListener('change',e=>{
   if(e.target.id==='f-c'){const v=e.target.value.trim();if(DB.cats[v]){ADD.c=v;ADD.s=sub1(v);
     const fs=document.getElementById('f-s');if(fs&&!fs.value)fs.value=ADD.s;
     const pm=document.getElementById('pk-m');if(pm)pm.innerHTML=metaPicker();pintaRecientes()}}
-  if(e.target.dataset.ing!==undefined){DB.ingresos[e.target.dataset.ing]=+e.target.value||0;DB.ingU[e.target.dataset.ing]=Date.now();save();toast('Ingresos actualizados');
-    const y=e.target.dataset.ing.slice(0,4),ty=document.querySelector('[data-ingy="'+y+'"]');
-    if(ty)ty.textContent=eur0(months().filter(k=>k.startsWith(y)).reduce((a,k)=>a+(+DB.ingresos[k]||0),0));
-    TABS.forEach(t=>SUCIO[t]=true);pinta('ajustes',true)}
+  /* lineas del desglose de ingresos: concepto o importe */
+  const din=e.target.dataset.ingn,dia=e.target.dataset.inga;
+  if((din!==undefined||dia!==undefined)&&INGK){const k=INGK,l=ingLista(k),x=l.find(y=>y.id===(din!==undefined?din:dia));
+    if(x){if(din!==undefined)x.n=e.target.value.trim()||'Ingreso';else x.a=Math.max(0,+e.target.value||0);
+      ingGuarda(k,l);ingRepinta();toast('Ingresos actualizados')}}
   if(e.target.dataset.lim!==undefined){const c=e.target.dataset.lim,v=Math.max(0,+e.target.value||0);
     if(v>0)DB.limites[c]=v;else delete DB.limites[c];
     save();toast(v>0?'Límite de '+c+': '+eur0(v):'Límite quitado');
@@ -2435,7 +2528,7 @@ document.addEventListener('click',e=>{
     if(DB.cats[n]){toast('Ya existe');return}
     const ic=(document.getElementById('nc-i').value||'').trim();
     const sb=(document.getElementById('nc-s').value||'').split(',').map(x=>x.trim()).filter(Boolean);
-    DB.cats[n]=sb;if(ic)DB.icons[n]=ic;asignaColor(n);
+    DB.cats[n]=sb;catNace(n);if(ic)DB.icons[n]=ic;asignaColor(n);
     ADD.c=n;ADD.s=sub1(n);save();closeSheet();render();toast('Categoría creada');return}
   if(id==='ns-go'){
     const c=(e.target.closest('[data-forcat]')||{dataset:{}}).dataset.forcat;
@@ -2452,7 +2545,10 @@ document.addEventListener('click',e=>{
     if(n!==o&&DB.cats[n]){toast('Ya existe «'+n+'»');return}
     const out={};Object.keys(DB.cats).forEach(k=>{if(k===o)out[n]=EDITC.subs.slice();else out[k]=DB.cats[k]});
     DB.cats=out;
-    if(n!==o){DB.gastos.forEach(g=>{if(g.c===o)g.c=n});delete DB.icons[o]}
+    if(n!==o){DB.gastos.forEach(g=>{if(g.c===o)g.c=n});delete DB.icons[o];
+      /* el nombre viejo queda como borrado y el nuevo como recien creado: asi no reaparece el viejo al sincronizar */
+      DB.borrados['cat:'+o]=Date.now();delete DB.catU[o];catNace(n);
+      (DB.fijosN||[]).forEach(f=>{if(f.c===o){f.c=n;f.u=Date.now()}})}
     DB.icons[n]=EDITC.i;
     if(n!==o)delete DB.colores[o];
     DB.colores[n]=EDITC.col||ccolor(o);
@@ -2461,17 +2557,26 @@ document.addEventListener('click',e=>{
     if(ADD.c===o)ADD.c=n;
     EDITC=null;save();closeSheet();render();toast('Categoría guardada');return}
   if(id==='ec-del'&&EDITC){const c=EDITC.o;
-    ask('¿Eliminar la categoría «'+c+'»? Los gastos ya apuntados se conservan.',()=>{
-      delete DB.cats[c];delete DB.icons[c];delete DB.limites[c];EDITC=null;save();render();toast('Categoría eliminada')},'Sí, eliminar');return}
+    /* un gasto fijo activo en esta categoria la volveria a crear al apuntarse: se avisa */
+    const nf=(DB.fijosN||[]).filter(f=>fijoActivo(f)&&f.c===c).length;
+    ask('¿Eliminar la categoría «'+c+'»? Los gastos ya apuntados se conservan.'+
+      (nf?' Ojo: tienes '+nf+(nf===1?' gasto fijo activo':' gastos fijos activos')+' en ella; si no los cancelas (+ → Fijos), la categoría volverá a aparecer cuando se apunten.':''),()=>{
+      catMuere(c);if(ADD.c===c){ADD.c=null;ADD.s=null}EDITC=null;save();render();toast('Categoría eliminada')},'Sí, eliminar');return}
   /* --- meses e ingresos --- */
   if(id==='add-mes'){openSheet(`<div class="sht">Añadir un mes</div>
     <div class="fg"><label>Mes</label><input id="am-k" type="month" value="${hoy().slice(0,7)}"></div>
-    <div class="fg"><label>Ingresos del mes (€)</label><input id="am-i" type="number" step="1" value="0" inputmode="decimal"></div>
+    <div class="f2"><div class="fg"><label>Concepto</label><input id="am-n" value="${ING1}" list="dl-am" autocomplete="off"></div>
+    <div class="fg"><label>Importe (€)</label><input id="am-i" type="number" step="0.01" min="0" placeholder="0" inputmode="decimal"></div></div>
+    <datalist id="dl-am">${ingConceptos().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+    <div class="mini" style="margin:-4px 0 14px">Luego podrás añadir más ingresos a ese mes.</div>
     <button class="btn" id="am-go">Añadir mes</button>`);return}
   if(id==='am-go'){const k=document.getElementById('am-k').value;
     if(!/^\d{4}-\d{2}$/.test(k||'')){toast('Elige un mes');return}
-    DB.ingresos[k]=+document.getElementById('am-i').value||0;DB.ingU[k]=Date.now();
-    save();closeSheet();render();toast('Mes añadido');return}
+    const a=Math.max(0,parseFloat(String(document.getElementById('am-i').value||'').replace(',','.'))||0);
+    const n=(document.getElementById('am-n').value||'').trim()||ING1;
+    if(a>0){const l=ingLista(k);l.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,a});ingGuarda(k,l)}
+    else if(DB.ingresos[k]===undefined){DB.ingresos[k]=0;DB.ingU[k]=Date.now();delete DB.borrados['ing:'+k];save();TABS.forEach(t=>SUCIO[t]=true)}
+    pinta('ajustes',true);ingMes(k);toast('Mes añadido');return}
   if(id==='add-cat'){nuevaCat();return}
   /* --- datos --- */
   if(id==='exp'){dl('mis-gastos-'+hoy()+'.json',JSON.stringify(DB,null,1),'application/json');return}
@@ -2541,7 +2646,8 @@ async function ghEscribir(c,datos,sha){
 
 function paquete(){return{v:1,gastos:DB.gastos||[],ingresos:DB.ingresos||{},cats:DB.cats||{},
   icons:DB.icons||{},limites:DB.limites||{},borrados:DB.borrados||{},mig:+DB.mig||0,cfgU:+DB.cfgU||0,
-  colores:DB.colores||{},metas:DB.metas||{},fijosN:DB.fijosN||[],ingU:DB.ingU||{}}}
+  colores:DB.colores||{},metas:DB.metas||{},fijosN:DB.fijosN||[],ingU:DB.ingU||{},
+  catU:DB.catU||{},ingD:DB.ingD||{}}}
 
 /* fusion: los movimientos se unen por id (gana el editado mas tarde);
    la configuracion la aporta el dispositivo que guardo mas recientemente */
@@ -2568,10 +2674,23 @@ function fundir(rem,loc){
     if(!o||(+f.u||0)>=(+o.u||0))fmap.set(f.id,f)});
   /* ingresos: un mes borrado no vuelve salvo que se haya puesto de nuevo despues del borrado */
   const ingU={};[rem.ingU||{},loc.ingU||{}].forEach(o=>Object.keys(o).forEach(k=>{ingU[k]=Math.max(+ingU[k]||0,+o[k]||0)}));
-  const ingresos=une('ingresos');
-  Object.keys(ingresos).forEach(k=>{const b=bor['ing:'+k];if(b&&b>=(+ingU[k]||0))delete ingresos[k]});
-  return{v:1,gastos:gastos,ingresos:ingresos,ingU:ingU,cats:une('cats'),icons:une('icons'),
-    limites:une('limites'),borrados:bor,mig:Math.max(+rem.mig||0,+loc.mig||0),
+  const ingresos=une('ingresos'),ingD=une('ingD');
+  /* mes a mes, el total y su desglose vienen del dispositivo que los toco mas tarde */
+  Object.keys(ingU).forEach(k=>{const r=+((rem.ingU||{})[k])||0,l=+((loc.ingU||{})[k])||0;if(r===l)return;
+    const src=l>r?loc:rem;
+    if(src.ingresos&&src.ingresos[k]!==undefined)ingresos[k]=src.ingresos[k];
+    if(src.ingD&&Array.isArray(src.ingD[k]))ingD[k]=src.ingD[k];else delete ingD[k]});
+  /* un desglose que ya no cuadra con su total (lo cambio una version antigua) se descarta: manda el total */
+  Object.keys(ingD).forEach(k=>{const l=ingD[k];
+    if(!Array.isArray(l)||ingresos[k]===undefined||Math.abs(l.reduce((t,x)=>t+(+x.a||0),0)-(+ingresos[k]||0))>0.005)delete ingD[k]});
+  Object.keys(ingresos).forEach(k=>{const b=bor['ing:'+k];if(b&&b>=(+ingU[k]||0)){delete ingresos[k];delete ingD[k]}});
+  /* categorias: se unen las de los dos lados, pero una borrada no vuelve salvo que se cree de nuevo despues */
+  const catU={};[rem.catU||{},loc.catU||{}].forEach(o=>Object.keys(o).forEach(k=>{catU[k]=Math.max(+catU[k]||0,+o[k]||0)}));
+  const cats=une('cats'),icons=une('icons'),limites=une('limites');
+  Object.keys(cats).forEach(c=>{const b=bor['cat:'+c];
+    if(b&&b>=(+catU[c]||0)){delete cats[c];delete icons[c];delete limites[c];delete catU[c]}});
+  return{v:1,gastos:gastos,ingresos:ingresos,ingU:ingU,ingD:ingD,cats:cats,icons:icons,catU:catU,
+    limites:limites,borrados:bor,mig:Math.max(+rem.mig||0,+loc.mig||0),
     cfgU:Math.max(+rem.cfgU||0,+loc.cfgU||0),colores:une('colores'),metas:metas,fijosN:[...fmap.values()]};
 }
 
@@ -2592,6 +2711,7 @@ async function sincronizar(manual,intento){
       DB.gastos=fus.gastos;DB.ingresos=fus.ingresos;DB.cats=fus.cats;DB.icons=fus.icons;
       DB.limites=fus.limites;DB.borrados=fus.borrados;DB.mig=fus.mig;DB.cfgU=fus.cfgU;
       DB.colores=fus.colores;DB.metas=fus.metas;DB.fijosN=fus.fijosN||[];DB.ingU=fus.ingU||{};
+      DB.catU=fus.catU||{};DB.ingD=fus.ingD||{};
       Object.keys(DB.cats).forEach(asignaColor);
       try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
     }

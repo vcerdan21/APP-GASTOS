@@ -45,7 +45,7 @@ Si quieres un `.apk` de verdad, pega esa misma URL en [pwabuilder.com](https://w
   - **Varios** — pegas o escribes varias líneas de golpe (`tabaco 6,25`, `gasolina 50 repostaje`, `14/07 comida fuera 12,50 kebab`), pulsas *Previsualizar* y las guarda todas. El último número de la línea es el importe, la fecha inicial es opcional y la categoría se detecta por el nombre.
   - **Fijos** — gastos que se apuntan solos cada mes. Se crean desde «Nuevo gasto fijo» y se pueden cancelar o reactivar.
 - **Meses** — elige mes y ves lo gastado, el reparto por categoría, el calendario (en azules: más intenso, más gasto), las categorías y todos los movimientos, que se despliegan con la flecha. Toca un movimiento para editarlo.
-- **Ajustes** — ingresos por mes, editor de categorías, límites, metas de ahorro, sincronización, exportar copia JSON, exportar CSV para Excel e importar copia.
+- **Ajustes** — ingresos por mes (cada mes con su desglose: nómina, extras, ventas…; en Inicio y en los gráficos cuenta solo el total), editor de categorías, límites, metas de ahorro, sincronización, exportar copia JSON, exportar CSV para Excel e importar copia.
 - **Buscar** (lupa) — busca en todos los movimientos por texto, categoría, fechas e importe.
 
 ## Navegación y botón atrás

@@ -1197,7 +1197,7 @@ function arcP(r0,r1,a0,a1){const C=120,F=v=>v.toFixed(2),p=(r,a)=>[C+r*Math.sin(
 
 
 /* ============ piezas comunes ============ */
-let SELMES=null,BALSEL=null,CMPSEL=null,MTAB='res',MFIL='',PIESEL=null,INISEL=null,AHOV='mes',CATALL=false;
+let SELMES=null,BALSEL=null,CMPSEL=null,MTAB='res',PIESEL=null,INISEL=null,AHOV='mes',CATALL=false;
 const LSK=k=>PFX+'_'+k;
 let CMPTOP=null,CMPTOP5=[],MESN=6,GITIPO='bar',YOYOPEN=false;
 try{if(localStorage.getItem(LSK('gitipo'))==='line')GITIPO='line'}catch(e){}
@@ -1498,16 +1498,21 @@ function vMeses(){
   const tabs=`<div class="tabs"><button class="${MTAB==='res'?'on':''}" data-a="mtab" data-v="res">Resumen</button>
     <button class="${MTAB==='mov'?'on':''}" data-a="mtab" data-v="mov">Movimientos<em>${gsAll.length}</em></button></div>`;
   if(MTAB==='mov'){
-    const cs=[...new Set(gsAll.map(g=>g.c))];if(MFIL&&!cs.includes(MFIL))MFIL='';
-    const lista=gsAll.filter(g=>!MFIL||g.c===MFIL);
-    const dias={};lista.forEach(g=>{(dias[g.d]=dias[g.d]||[]).push(g)});
-    const ord=Object.keys(dias).sort().reverse();
-    return bar+`<div class="wrap">${tabs}
-      ${cs.length>1?`<div class="hs" style="margin-bottom:12px">${fchip('Todas',!MFIL,'mfil','')}${cs.map(c=>fchip(esc(c),MFIL===c,'mfil',c)).join('')}</div>`:''}
-      ${ord.map(d=>{const gd=dias[d].sort((a,b)=>(+b.u||0)-(+a.u||0)),td=sum(gd.filter(g=>!esAh(g))),T=diaTit(d);
+    if(MF.k!==k){MF.k=k;MF.desde='';MF.hasta=''} /* las fechas son de un mes concreto; el resto del filtro se mantiene al cambiar de mes */
+    const lista=bFiltra(MF,gsAll),activo=bActivo(MF);
+    let cuerpo;
+    if(!lista.length)cuerpo=`<div class="card">${vacio(activo?'search':'list',activo?'Nada coincide con el filtro':'Sin movimientos')}
+      ${activo?`<button class="btn tn" data-a="bclr" data-o="mes">${ic('close')}Limpiar filtros</button>`:''}</div>`;
+    else if(MF.ord==='importe')cuerpo=`<div class="card dgc">${lista.sort((a,b)=>b.a-a.a).map(g=>movFila(g,true)).join('')}</div>`;
+    else{
+      const dias={};lista.forEach(g=>{(dias[g.d]=dias[g.d]||[]).push(g)});
+      cuerpo=Object.keys(dias).sort().reverse().map(d=>{const gd=dias[d].sort((a,b)=>(+b.u||0)-(+a.u||0)),td=sum(gd.filter(g=>!esAh(g))),T=diaTit(d);
         return `<div class="dg"><div class="dgh"><b>${T[0]}</b><span>${T[1]}</span>${td?`<em>${gd.length>1?'Total ':''}<i>${eur(td)}</i></em>`:''}</div>
-          <div class="card dgc">${gd.map(g=>movFila(g)).join('')}</div></div>`}).join('')
-        ||`<div class="card">${vacio('list','Sin movimientos')}</div>`}</div>`;
+          <div class="card dgc">${gd.map(g=>movFila(g)).join('')}</div></div>`}).join('');
+    }
+    return bar+`<div class="wrap">${tabs}
+      ${gsAll.length?`<div class="hs" style="margin-bottom:12px">${bChips(MF,'mes')}</div>`:''}
+      ${activo&&lista.length?bTotal(lista):''}${cuerpo}</div>`;
   }
   return bar+`<div class="wrap">${tabs}<div class="grid">
     ${heroMes(k,{h:160,tit:'Gastado'})}
@@ -1714,46 +1719,57 @@ function lotePrev(){
 /* ============ BUSCAR ============ */
 const BSEP='\u0001';
 let BUS={q:'',c:[],s:[],desde:'',hasta:'',min:'',max:'',ord:'fecha'};
+/* los mismos filtros sirven a Buscar (BUS) y a Meses → Movimientos (MF); FCTX dice cual se esta tocando */
+let MF={k:'',q:'',c:[],s:[],desde:'',hasta:'',min:'',max:'',ord:'fecha'},FCTX='bus';
+const fSt=()=>FCTX==='mes'?MF:BUS;
+const bActivo=F=>!!(F.c.length||F.s.length||F.desde||F.hasta||F.min||F.max);
+function fPinta(){if(FCTX==='mes'){ANIMOK=false;pinta('meses',true);post()}else renderBus()}
 function bNum(x){const n=parseFloat(String(x||'').replace(',','.'));return isFinite(n)?n:null}
+function bChips(F,o){
+  const nc=F.c.length,fd=F.desde||F.hasta,fi=F.min||F.max,O=` data-o="${o}"`;
+  const cl=nc===1?esc(F.c[0]):nc?nc+' categorías':'Categoría';
+  const dl=fd?(F.desde&&F.desde===F.hasta?fechaCorta(F.desde):(F.desde?fechaCorta(F.desde):'…')+' – '+(F.hasta?fechaCorta(F.hasta):'…')):'Fechas';
+  const il=fi?(F.min?esc(F.min)+' €':'0')+' – '+(F.max?esc(F.max)+' €':'∞'):'Importe';
+  return `<button class="fc${nc?' on':''}" data-a="bf" data-v="cat"${O}>${nc?ic('check'):''}${cl}${ic('cd')}</button>
+      <button class="fc${fd?' on':''}" data-a="bf" data-v="fec"${O}>${fd?ic('check'):''}${dl}${ic('cd')}</button>
+      <button class="fc${fi?' on':''}" data-a="bf" data-v="imp"${O}>${fi?ic('check'):''}${il}${ic('cd')}</button>
+      <button class="fc" data-a="bord"${O}>${ic('sort')}${F.ord==='fecha'?'Recientes':'Más caros'}</button>
+      ${bActivo(F)?`<button class="fc" data-a="bclr"${O}>${ic('close')}Limpiar</button>`:''}`;
+}
 function vBuscar(){
-  const nc=BUS.c.length,fd=BUS.desde||BUS.hasta,fi=BUS.min||BUS.max,algo=nc||fd||fi||BUS.s.length;
-  const cl=nc===1?esc(BUS.c[0]):nc?nc+' categorías':'Categoría';
-  const dl=fd?(BUS.desde?fechaCorta(BUS.desde):'…')+' – '+(BUS.hasta?fechaCorta(BUS.hasta):'…'):'Fechas';
-  const il=fi?(BUS.min?BUS.min+' €':'0')+' – '+(BUS.max?BUS.max+' €':'∞'):'Importe';
   return `<div class="sbar"><button class="ib" data-a="close" aria-label="Volver">${ic('back')}</button>
     <div class="sbox">${ic('search','muted')}<input id="bq" type="search" placeholder="Buscar movimientos" value="${esc(BUS.q)}" autocomplete="off" enterkeyhint="search" style="margin-left:10px">
       <button class="ib" data-a="bq0" aria-label="Borrar texto"${BUS.q?'':' hidden'} id="bq0">${ic('close')}</button></div></div>
   <div class="fsb"><div class="wrap">
-    <div class="hs" style="margin:4px -16px 12px">
-      <button class="fc${nc?' on':''}" data-a="bf" data-v="cat">${nc?ic('check'):''}${cl}${ic('cd')}</button>
-      <button class="fc${fd?' on':''}" data-a="bf" data-v="fec">${fd?ic('check'):''}${dl}${ic('cd')}</button>
-      <button class="fc${fi?' on':''}" data-a="bf" data-v="imp">${fi?ic('check'):''}${il}${ic('cd')}</button>
-      <button class="fc" data-a="bord">${ic('sort')}${BUS.ord==='fecha'?'Recientes':'Más caros'}</button>
-      ${algo?`<button class="fc" data-a="bclr">${ic('close')}Limpiar</button>`:''}
-    </div>
+    <div class="hs" style="margin:4px -16px 12px">${bChips(BUS,'bus')}</div>
     <div id="bres">${bRes()}</div></div></div>`;
 }
-function bFiltra(){
-  const pal=norm(BUS.q).split(/\s+/).filter(Boolean),mn=bNum(BUS.min),mx=bNum(BUS.max);
-  return DB.gastos.filter(g=>{
-    if(BUS.c.length&&!BUS.c.includes(g.c))return false;
-    if(BUS.s.length){const sc=BUS.s.filter(k=>k.split(BSEP)[0]===g.c);if(sc.length&&!sc.includes(g.c+BSEP+(g.s||'')))return false}
-    if(BUS.desde&&g.d<BUS.desde)return false;
-    if(BUS.hasta&&g.d>BUS.hasta)return false;
+function bFiltra(F,base){
+  const pal=norm(F.q).split(/\s+/).filter(Boolean),mn=bNum(F.min),mx=bNum(F.max);
+  return base.filter(g=>{
+    if(F.c.length&&!F.c.includes(g.c))return false;
+    if(F.s.length){const sc=F.s.filter(k=>k.split(BSEP)[0]===g.c);if(sc.length&&!sc.includes(g.c+BSEP+(g.s||'')))return false}
+    if(F.desde&&g.d<F.desde)return false;
+    if(F.hasta&&g.d>F.hasta)return false;
     if(mn!=null&&+g.a<mn)return false;
     if(mx!=null&&+g.a>mx)return false;
     if(pal.length){const h=norm([g.t,g.s,g.c,String(g.a).replace('.',',')].join(' '));if(!pal.every(p=>h.includes(p)))return false}
     return true});
 }
+/* cuantos movimientos salen, cuanto suman y la media */
+function bTotal(r){
+  const gs=r.filter(g=>!esAh(g)),t=sum(gs),ah=sum(r.filter(esAh));
+  return `<div class="rs"><div><div class="ov">${r.length} movimiento${r.length===1?'':'s'}</div><b>${eur(t)}</b></div>
+    <div class="sub" style="text-align:right">media ${eur(t/Math.max(1,gs.length))}${ah?'<br>'+eur0(ah)+' a ahorro':''}</div></div>`;
+}
 function bRes(){
   const algo=BUS.q||BUS.c.length||BUS.desde||BUS.hasta||BUS.min||BUS.max;
   if(!algo)return vacio('search','Escribe algo o usa los filtros');
-  const r=bFiltra();
+  const r=bFiltra(BUS,DB.gastos);
   if(!r.length)return vacio('search','No hay nada que coincida');
   r.sort(BUS.ord==='importe'?(a,b)=>b.a-a.a:(a,b)=>(b.d||'').localeCompare(a.d||'')||((+b.u||0)-(+a.u||0)));
-  const gs=r.filter(g=>!esAh(g)),t=sum(gs),ah=sum(r.filter(esAh)),vis=r.slice(0,300);
-  let h=`<div class="rs"><div><div class="ov">${r.length} movimiento${r.length===1?'':'s'}</div><b>${eur(t)}</b></div>
-    <div class="sub" style="text-align:right">media ${eur(t/Math.max(1,gs.length))}${ah?'<br>'+eur0(ah)+' a ahorro':''}</div></div><div class="card" style="padding-top:6px;padding-bottom:6px">`;
+  const vis=r.slice(0,300);
+  let h=bTotal(r)+'<div class="card" style="padding-top:6px;padding-bottom:6px">';
   if(BUS.ord==='fecha'){let mes='';
     vis.forEach(g=>{const k=g.m||mkey(g.d);
       if(k!==mes){mes=k;const tm=sum(r.filter(x=>(x.m||mkey(x.d))===k&&!esAh(x)));h+=`<div class="dh" style="top:0"><span>${mlab(k)}</span><span class="n">${tm?'−'+eur(tm):''}</span></div>`}
@@ -1765,27 +1781,32 @@ function bRes(){
 }
 function bPinta(){const e=document.getElementById('bres');if(e)e.innerHTML=bRes();const b=document.getElementById('bq0');if(b)b.hidden=!BUS.q}
 function bFiltro(t){
+  const F=fSt(),enMes=FCTX==='mes',base=enMes?gm(SELMES):DB.gastos;
   if(t==='cat'){
-    const cs=[...new Set(DB.gastos.map(g=>g.c))].sort((a,b)=>a.localeCompare(b,'es'));
-    const ss=BUS.c.flatMap(c=>[...new Set(DB.gastos.filter(g=>g.c===c&&subDe(g)).map(g=>g.s))].sort((a,b)=>a.localeCompare(b,'es')).map(x=>[c,x]));
+    const cs=[...new Set(base.map(g=>g.c).concat(F.c))].sort((a,b)=>a.localeCompare(b,'es'));
+    const ss=F.c.flatMap(c=>[...new Set(base.filter(g=>g.c===c&&subDe(g)).map(g=>g.s))].sort((a,b)=>a.localeCompare(b,'es')).map(x=>[c,x]));
     openSheet(`<div class="sht">Categorías</div>
-      <div class="pick" style="margin-bottom:16px">${cs.map(c=>{const on=BUS.c.includes(c);
+      <div class="pick" style="margin-bottom:16px">${cs.map(c=>{const on=F.c.includes(c);
         return `<button class="fc${on?' on':''}" data-a="bc" data-v="${esc(c)}" style="--cc:${ccolor(c)}">${on?ic('check'):'<i class="dt"></i>'}${esc(c)}</button>`}).join('')}</div>
-      ${ss.length?`<div class="lbl">Subcategorías</div><div class="pick" style="margin-bottom:16px">${ss.map(([c,x])=>{const k=c+BSEP+x,on=BUS.s.includes(k);
-        return fchip(esc(x)+(BUS.c.length>1?` <span class="muted">· ${esc(c)}</span>`:''),on,'bs',k)}).join('')}</div>`:''}
+      ${ss.length?`<div class="lbl">Subcategorías</div><div class="pick" style="margin-bottom:16px">${ss.map(([c,x])=>{const k=c+BSEP+x,on=F.s.includes(k);
+        return fchip(esc(x)+(F.c.length>1?` <span class="muted">· ${esc(c)}</span>`:''),on,'bs',k)}).join('')}</div>`:''}
       <div class="row2"><button class="btn ol" data-a="bc" data-v="">Todas</button><button class="btn" data-a="close">Ver resultados</button></div>`);
   }else if(t==='fec'){
     const h=hoy(),m=mesHoy(),mp=ms12(m),a=new Date();a.setDate(a.getDate()-29);
-    const pres=[['Este mes',m+'-01',h],['Mes pasado',mp+'-01',mp+'-'+String(diasMes(mp)).padStart(2,'0')],['30 días',ymd(a),h],['Este año',h.slice(0,4)+'-01-01',h]];
-    openSheet(`<div class="sht">Fechas</div>
-      <div class="pick" style="margin-bottom:16px">${pres.map(([l,d1,d2])=>fchip(l,BUS.desde===d1&&BUS.hasta===d2,'bfe',d1+'|'+d2)).join('')}</div>
-      <div class="f2"><div class="fl"><label>Desde</label><input class="in" type="date" id="bd" value="${BUS.desde}"></div>
-        <div class="fl"><label>Hasta</label><input class="in" type="date" id="bh" value="${BUS.hasta}"></div></div>
+    const k=SELMES,fin=k+'-'+String(diasMes(k)).padStart(2,'0'),lim=enMes?` min="${k}-01" max="${fin}"`:'';
+    const ay=new Date();ay.setDate(ay.getDate()-1);const s7=new Date();s7.setDate(s7.getDate()-6);
+    const pres=enMes?[...(k===m?[['Hoy',h,h],...(mkey(ymd(ay))===k?[['Ayer',ymd(ay),ymd(ay)]]:[]),...(mkey(ymd(s7))===k?[['7 días',ymd(s7),h]]:[])]:[]),
+        ['Del 1 al 15',k+'-01',k+'-15'],['Del 16 al '+diasMes(k),k+'-16',fin]]
+      :[['Este mes',m+'-01',h],['Mes pasado',mp+'-01',mp+'-'+String(diasMes(mp)).padStart(2,'0')],['30 días',ymd(a),h],['Este año',h.slice(0,4)+'-01-01',h]];
+    openSheet(`<div class="sht">${enMes?'Días de '+nomMesK(k).toLowerCase():'Fechas'}</div>
+      <div class="pick" style="margin-bottom:16px">${pres.map(([l,d1,d2])=>fchip(l,F.desde===d1&&F.hasta===d2,'bfe',d1+'|'+d2)).join('')}</div>
+      <div class="f2"><div class="fl"><label>Desde</label><input class="in" type="date" id="bd" value="${F.desde}"${lim}></div>
+        <div class="fl"><label>Hasta</label><input class="in" type="date" id="bh" value="${F.hasta}"${lim}></div></div>
       <div class="row2"><button class="btn ol" data-a="bfe" data-v="|">Quitar</button><button class="btn" data-a="close">Ver resultados</button></div>`);
   }else{
     openSheet(`<div class="sht">Importe</div>
-      <div class="f2"><div class="fl"><label>Mínimo €</label><input class="in" id="bmin" inputmode="decimal" placeholder="0" value="${esc(BUS.min)}"></div>
-        <div class="fl"><label>Máximo €</label><input class="in" id="bmax" inputmode="decimal" placeholder="Sin tope" value="${esc(BUS.max)}"></div></div>
+      <div class="f2"><div class="fl"><label>Mínimo €</label><input class="in" id="bmin" inputmode="decimal" placeholder="0" value="${esc(F.min)}"></div>
+        <div class="fl"><label>Máximo €</label><input class="in" id="bmax" inputmode="decimal" placeholder="Sin tope" value="${esc(F.max)}"></div></div>
       <div class="row2"><button class="btn ol" data-a="bimp0">Quitar</button><button class="btn" data-a="close">Ver resultados</button></div>`);
   }
 }
@@ -2250,7 +2271,7 @@ const ACT={
   catall:()=>{CATALL=!CATALL;ANIMOK=false;pinta('inicio',true);post()},
   isel:el=>{const v=el.dataset.v;INISEL=(!v||v===INISEL)?null:v;ANIMOK=false;pinta('inicio',true);post();vib(5)},
   mesn:el=>{MESN=+el.dataset.v;try{localStorage.setItem(LSK('mesn'),MESN)}catch(e){}ANIMOK=true;pinta('inicio',true);post()},
-  vermovs:()=>{SELMES=mesHoy();MTAB='mov';MFIL='';SUCIO.meses=true;irTab('meses',true)},
+  vermovs:()=>{SELMES=mesHoy();MTAB='mov';MF={...MF,c:[],s:[],desde:'',hasta:'',min:'',max:'',ord:'fecha'};SUCIO.meses=true;irTab('meses',true)},
   cat:el=>detalleCat(el.dataset.v,el.dataset.k||null),
   edit:el=>editGasto(el.dataset.v),
   dsel:el=>donutSel(el.closest('.dn'),el.dataset.k),
@@ -2273,7 +2294,6 @@ const ACT={
   myr:el=>{MPY+= +el.dataset.v;openSheet(mPanel())},
   mir:el=>irMes(el.dataset.v),
   mtab:el=>{MTAB=el.dataset.v;ANIMOK=true;const v=$('v-meses'),y=Math.min(v.scrollTop,0);pinta('meses',true);v.scrollTop=y;post()},
-  mfil:el=>{MFIL=el.dataset.v;ANIMOK=false;pinta('meses',true);post()},
   /* añadir */
   modo:el=>{ADD.modo=el.dataset.v;LOTE=null;renderAdd()},
   pc:el=>{const c=el.dataset.v;if(ADD.c!==c){ADD.c=c;ADD.s=sub1(c);if(!NOGASTO.includes(c))ADD.meta='';addRepinta()}vib(6)},
@@ -2300,18 +2320,18 @@ const ACT={
   nsgo:el=>{const c=el.dataset.v,n=($('ns-n').value||'').trim();if(!n){snack('Escribe un nombre');return}
     ensureCat(c,n);ADD.c=c;ADD.s=n;save();closeTop(()=>{refresca();if(LAY.includes('add'))addRepinta();snack('Subcategoría añadida')})},
   /* buscar */
-  bf:el=>bFiltro(el.dataset.v),
-  bord:()=>{BUS.ord=BUS.ord==='fecha'?'importe':'fecha';renderBus()},
-  bclr:()=>{BUS={...BUS,c:[],s:[],desde:'',hasta:'',min:'',max:''};renderBus()},
+  bf:el=>{FCTX=el.dataset.o;bFiltro(el.dataset.v)},
+  bord:el=>{FCTX=el.dataset.o;const F=fSt();F.ord=F.ord==='fecha'?'importe':'fecha';fPinta()},
+  bclr:el=>{FCTX=el.dataset.o;Object.assign(fSt(),{c:[],s:[],desde:'',hasta:'',min:'',max:''});fPinta()},
   bq0:()=>{BUS.q='';const i=$('bq');if(i){i.value='';i.focus()}bPinta()},
-  bc:el=>{const c=el.dataset.v;
-    if(!c){BUS.c=[];BUS.s=[]}
-    else if(BUS.c.includes(c)){BUS.c=BUS.c.filter(x=>x!==c);BUS.s=BUS.s.filter(k=>k.split(BSEP)[0]!==c)}
-    else BUS.c=[...BUS.c,c];
-    const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;renderBus()},
-  bs:el=>{const k=el.dataset.v;BUS.s=BUS.s.includes(k)?BUS.s.filter(x=>x!==k):[...BUS.s,k];const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;renderBus()},
-  bfe:el=>{const[a,b]=el.dataset.v.split('|');BUS.desde=a||'';BUS.hasta=b||'';bFiltro('fec');renderBus()},
-  bimp0:()=>{BUS.min='';BUS.max='';renderBus();closeTop()},
+  bc:el=>{const c=el.dataset.v,F=fSt();
+    if(!c){F.c=[];F.s=[]}
+    else if(F.c.includes(c)){F.c=F.c.filter(x=>x!==c);F.s=F.s.filter(k=>k.split(BSEP)[0]!==c)}
+    else F.c=[...F.c,c];
+    const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;fPinta()},
+  bs:el=>{const k=el.dataset.v,F=fSt();F.s=F.s.includes(k)?F.s.filter(x=>x!==k):[...F.s,k];const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;fPinta()},
+  bfe:el=>{const[a,b]=el.dataset.v.split('|'),F=fSt();F.desde=a||'';F.hasta=b||'';bFiltro('fec');fPinta()},
+  bimp0:()=>{const F=fSt();F.min='';F.max='';fPinta();closeTop()},
   /* ajustes */
   ajsh:el=>({sync:ajSync,lim:ajLimites,ing:ajIngresos,meta:ajMetas})[el.dataset.v](),
   ajfijo:()=>openAdd({modo:'fijo'}),
@@ -2383,12 +2403,12 @@ document.addEventListener('input',e=>{
   if(t.id==='f-t')ADD.t=t.value;
   else if(t.id==='f-lote')ADD.lote=t.value;
   else if(t.id==='bq'){BUS.q=t.value;bPinta()}
-  else if(t.id==='bmin'||t.id==='bmax'){BUS[t.id.slice(1)]=t.value;renderBus()}
+  else if(t.id==='bmin'||t.id==='bmax'){fSt()[t.id.slice(1)]=t.value;fPinta()}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='f-d'){ADD.fecha=t.value||null;const l=$('aq-dl');if(l)l.textContent=fechaCorta(ADD.fecha||hoy())}
-  else if(t.id==='bd'||t.id==='bh'){BUS[t.id==='bd'?'desde':'hasta']=t.value;renderBus()}
+  else if(t.id==='bd'||t.id==='bh'){fSt()[t.id==='bd'?'desde':'hasta']=t.value;fPinta()}
   else if(t.id==='fimp'&&t.files[0]){const r=new FileReader();
     r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.gastos)throw 0;DB=d;migrar();save();refresca();snack('Copia importada')}
       catch(err){snack('Archivo no válido')}};r.readAsText(t.files[0]);t.value=''}

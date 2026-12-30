@@ -2452,7 +2452,7 @@ function dl(name,txt,mime){const b=new Blob([txt],{type:mime}),u=URL.createObjec
 
 /* ============ sincronizacion con un repositorio privado de GitHub ============ */
 const SKEY=PFX+'_sync';
-let SYNCST='off',SYNCMSG='',SYNCTM=null;
+let SYNCST='off',SYNCMSG='',SYNCTM=null,SYNCPEND=false,SYNCRT=null,SYNCN=0;
 function syncCfg(){if(DEMO)return null;try{const c=JSON.parse(localStorage.getItem(SKEY));return c&&c.token?c:null}catch(e){return null}}
 function syncPon(c){if(DEMO)return;try{localStorage.setItem(SKEY,JSON.stringify(c))}catch(e){}}
 function syncQuita(){try{localStorage.removeItem(SKEY)}catch(e){}}
@@ -2464,22 +2464,30 @@ function b64dec(x){const bin=atob(String(x).replace(/\s/g,''));const a=new Uint8
   return new TextDecoder().decode(a)}
 function ghUrl(c){return 'https://api.github.com/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+(c.path||'datos.json')}
 function ghCab(c){return{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+/* con mala cobertura una peticion puede quedarse colgada sin dar error: se corta sola a los 30 s */
+async function ghPide(url,op){
+  const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),30000);
+  try{const r=await fetch(url,Object.assign({signal:ab.signal},op));const txt=await r.text();
+    return{ok:r.ok,status:r.status,json:()=>JSON.parse(txt)}}
+  catch(e){const x=new Error('sin conexión o muy lenta, se reintenta solo');x.red=true;throw x}
+  finally{clearTimeout(tm)}
+}
 async function ghLeer(c){
-  const r=await fetch(ghUrl(c)+'?ref='+(c.branch||'main')+'&t='+Date.now(),{headers:ghCab(c),cache:'no-store'});
+  const r=await ghPide(ghUrl(c)+'?ref='+(c.branch||'main')+'&t='+Date.now(),{headers:ghCab(c),cache:'no-store'});
   if(r.status===404)return{datos:null,sha:null};
   if(r.status===401||r.status===403)throw new Error('la llave no vale o no tiene permiso');
   if(!r.ok)throw new Error('GitHub respondió '+r.status);
-  const j=await r.json();
+  const j=r.json();
   let d=null; try{d=JSON.parse(b64dec(j.content))}catch(e){throw new Error('el archivo del repositorio no se entiende')}
   return{datos:d,sha:j.sha};
 }
 async function ghEscribir(c,datos,sha){
   const cuerpo={message:'gastos '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64enc(JSON.stringify(datos)),branch:c.branch||'main'};
   if(sha)cuerpo.sha=sha;
-  const r=await fetch(ghUrl(c),{method:'PUT',headers:Object.assign(ghCab(c),{'Content-Type':'application/json'}),body:JSON.stringify(cuerpo)});
+  const r=await ghPide(ghUrl(c),{method:'PUT',headers:Object.assign(ghCab(c),{'Content-Type':'application/json'}),body:JSON.stringify(cuerpo)});
   if(r.status===409||r.status===422)throw new Error('conflicto, se reintenta solo');
   if(!r.ok)throw new Error('GitHub respondió '+r.status);
-  const j=await r.json();
+  const j=r.json();
   return j.content&&j.content.sha;
 }
 function paquete(){return{v:1,gastos:DB.gastos||[],ingresos:DB.ingresos||{},cats:DB.cats||{},
@@ -2531,9 +2539,11 @@ function pintaSync(){
 async function sincronizar(manual,intento){
   const c=syncCfg();
   if(!c){SYNCST='off';pintaSync();if(manual&&DEMO)snack('Sincronización desactivada en la prueba');return}
-  if(SYNCST==='sync'&&!manual)return;
+  /* si ya hay una en marcha se apunta y se repite al acabar, para no dejar cambios sin subir */
+  if(SYNCST==='sync'&&!intento){SYNCPEND=true;if(manual)snack('Ya se está sincronizando…');return}
+  clearTimeout(SYNCRT);
   if(!navigator.onLine){SYNCST='err';SYNCMSG='sin conexión';pintaSync();if(manual)snack('Sin conexión');return}
-  SYNCST='sync';SYNCMSG='';pintaSync();
+  SYNCST='sync';SYNCMSG='';SYNCPEND=false;pintaSync();
   try{
     const {datos,sha}=await ghLeer(c);
     const loc=paquete(),fus=fundir(datos,loc);
@@ -2547,15 +2557,18 @@ async function sincronizar(manual,intento){
       try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
     }
     if(!datos||despues!==JSON.stringify(datos)){c.sha=await ghEscribir(c,fus,sha)}else c.sha=sha;
-    c.last=Date.now();syncPon(c);SYNCST='ok';
+    c.last=Date.now();syncPon(c);SYNCST='ok';SYNCN=0;
     if(antes!==despues){generarFijos();if(!LAY.length)refresca();else ensucia()}
     if(manual)snack('Sincronizado · '+fus.gastos.length+' movimientos');
   }catch(e){
     const m=String(e&&e.message||e);
     if(/conflicto/.test(m)&&!intento){setTimeout(()=>sincronizar(manual,1),800);return}
     SYNCST='err';SYNCMSG=m;if(manual)snack('No se pudo sincronizar: '+m);
+    /* con cobertura mala el movil no avisa de que ha vuelto internet: se reintenta cada vez mas espaciado */
+    if((e&&e.red)||/conflicto|respondió 5/.test(m)){SYNCRT=setTimeout(()=>{if(!document.hidden)sincronizar(false)},Math.min(120000,10000*Math.pow(2,SYNCN++)))}
   }
   pintaSync();
+  if(SYNCPEND&&SYNCST==='ok')syncSoon();
 }
 function syncSoon(){if(!syncCfg())return;clearTimeout(SYNCTM);SYNCTM=setTimeout(()=>sincronizar(false),2500)}
 window.addEventListener('online',()=>sincronizar(false));

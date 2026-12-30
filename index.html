@@ -222,11 +222,18 @@ svg.xs{width:14px;height:14px;display:inline-block;vertical-align:-2px;margin-ri
 .fc.cc.on{background:color-mix(in srgb,var(--cc) 26%,var(--sheet));color:var(--on);border-color:color-mix(in srgb,var(--cc) 75%,transparent)}
 .fc.cc.on svg{color:var(--cc)}
 :root.light .fc.cc.on svg{color:color-mix(in srgb,var(--cc) 60%,#000)}
-/* filtro de categorias: un bloque por categoria, en su color, con sus subcategorias dentro */
-.sgr{border-radius:16px;padding:12px;margin-bottom:10px;background:color-mix(in srgb,var(--cc) 8%,var(--sheet));border:1px solid color-mix(in srgb,var(--cc) 28%,transparent)}
-.sgr .gh{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:15px;font-weight:500}
+/* filtro de categorias: una fila por categoria; al marcarla se despliega en su color con sus subcategorias */
+.sgr{border-radius:16px;margin-bottom:8px;border:1px solid var(--ln2);scroll-margin-bottom:100px}
+.sgr.on{background:color-mix(in srgb,var(--cc) 10%,var(--sheet));border-color:color-mix(in srgb,var(--cc) 55%,transparent)}
+.sgr .gh{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px 8px 10px;font-size:15px;font-weight:500;color:var(--on);text-align:left;border-radius:16px}
+.sgr .gh b{flex:1;font-weight:500}
+.sgr .gh>svg{width:20px;height:20px;color:var(--on3)}
+.sgr.on .gh>svg{color:var(--cc)}
+:root.light .sgr.on .gh>svg{color:color-mix(in srgb,var(--cc) 60%,#000)}
+.sgr .pick{padding:2px 12px 12px}
 .sgr .fc{border-color:color-mix(in srgb,var(--cc) 45%,transparent);color:var(--on)}
 .sgr .fc.on{border-color:var(--cc)}
+.sgp{position:sticky;bottom:0;background:var(--sheet);padding:10px 0 4px;margin-top:4px;z-index:1;box-shadow:0 60px 0 60px var(--sheet);clip-path:inset(0 0 -60px 0)}
 .fc:active{background:color-mix(in srgb,var(--on) 8%,transparent)}
 .fc.on:active{background:var(--secc)}
 
@@ -1792,14 +1799,15 @@ function bFiltro(t){
   const F=fSt(),enMes=FCTX==='mes',base=enMes?gm(SELMES):DB.gastos;
   if(t==='cat'){
     const cs=[...new Set(base.map(g=>g.c).concat(F.c))].sort((a,b)=>a.localeCompare(b,'es'));
-    const ss=cs.filter(c=>F.c.includes(c)).map(c=>[c,[...new Set(base.filter(g=>g.c===c&&subDe(g)).map(g=>g.s))].sort((a,b)=>a.localeCompare(b,'es'))]).filter(x=>x[1].length);
     openSheet(`<div class="sht">Categorías</div>
-      <div class="pick" style="margin-bottom:16px">${cs.map(c=>{const on=F.c.includes(c);
-        return `<button class="fc cc${on?' on':''}" data-a="bc" data-v="${esc(c)}" style="--cc:${ccolor(c)}">${on?ic('check'):'<i class="dt"></i>'}${esc(c)}</button>`}).join('')}</div>
-      ${ss.length?`<div class="lbl">Subcategorías</div>${ss.map(([c,xs])=>`<div class="sgr" style="--cc:${ccolor(c)}"><div class="gh">${av(c,'s')}${esc(c)}</div>
-        <div class="pick">${xs.map(x=>{const k=c+BSEP+x,on=F.s.includes(k);
-          return `<button class="fc cc${on?' on':''}" data-a="bs" data-v="${esc(k)}">${on?ic('check'):''}${esc(x)}</button>`}).join('')}</div></div>`).join('')}<div style="height:6px"></div>`:''}
-      <div class="row2"><button class="btn ol" data-a="bc" data-v="">Todas</button><button class="btn" data-a="close">Ver resultados</button></div>`);
+      ${cs.map(c=>{const on=F.c.includes(c),
+          ts=[...new Set(base.filter(g=>g.c===c&&subDe(g)).map(g=>g.s))].sort((a,b)=>a.localeCompare(b,'es')),xs=on?ts:[],
+          n=xs.filter(x=>F.s.includes(c+BSEP+x)).length;
+        return `<div class="sgr${on?' on':''}" style="--cc:${ccolor(c)}">
+          <button class="gh" data-a="bc" data-v="${esc(c)}" aria-pressed="${on}">${av(c,'s')}<b>${esc(c)}</b>${xs.length?`<span class="sub">${n?n+' de '+xs.length:'Todo'}</span>`:''}${on?ic('check'):ts.length?ic('cd'):''}</button>
+          ${xs.length?`<div class="pick">${xs.map(x=>{const k=c+BSEP+x,o=F.s.includes(k);
+            return `<button class="fc cc${o?' on':''}" data-a="bs" data-v="${esc(k)}" aria-pressed="${o}">${o?ic('check'):''}${esc(x)}</button>`}).join('')}</div>`:''}</div>`}).join('')}
+      <div class="row2 sgp"><button class="btn ol" data-a="bc" data-v="">Todas</button><button class="btn" data-a="close">Ver resultados</button></div>`);
   }else if(t==='fec'){
     const h=hoy(),m=mesHoy(),mp=ms12(m),a=new Date();a.setDate(a.getDate()-29);
     const k=SELMES,fin=k+'-'+String(diasMes(k)).padStart(2,'0'),lim=enMes?` min="${k}-01" max="${fin}"`:'';
@@ -2337,7 +2345,10 @@ const ACT={
     if(!c){F.c=[];F.s=[]}
     else if(F.c.includes(c)){F.c=F.c.filter(x=>x!==c);F.s=F.s.filter(k=>k.split(BSEP)[0]!==c)}
     else F.c=[...F.c,c];
-    const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;fPinta()},
+    const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;
+    /* si al desplegarse queda tapada por abajo, se sube lo justo para verla */
+    if(c&&F.c.includes(c)){const b=[...document.querySelectorAll('#shb .gh')].find(x=>x.dataset.v===c);if(b)b.parentNode.scrollIntoView({block:'nearest'})}
+    fPinta()},
   bs:el=>{const k=el.dataset.v,F=fSt();F.s=F.s.includes(k)?F.s.filter(x=>x!==k):[...F.s,k];const y=$('shb').scrollTop;bFiltro('cat');$('shb').scrollTop=y;fPinta()},
   bfe:el=>{const[a,b]=el.dataset.v.split('|'),F=fSt();F.desde=a||'';F.hasta=b||'';bFiltro('fec');fPinta()},
   bimp0:()=>{const F=fSt();F.min='';F.max='';fPinta();closeTop()},
